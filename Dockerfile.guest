@@ -1,0 +1,10 @@
+FROM node:24-bookworm-slim
+WORKDIR /opt/nadir
+ENV NODE_ENV=production PORT=10000 NADIR_AUTH=guest NADIR_COMPRESS_FRAMES=1
+COPY guest/ws ./node_modules/ws
+COPY app/assets ./assets
+COPY app/server ./server
+COPY app/config.json app/engine.js app/traversal.js app/loot.js app/missions.js ./
+USER node
+EXPOSE 10000
+CMD ["node","--max-old-space-size=160","server/cloud.cjs"]

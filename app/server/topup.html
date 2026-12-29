@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Надир · Пополнение</title><style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0,#134158,#081422 63%);font:16px/1.5 system-ui;color:#eff7ff;min-height:100svh;display:grid;place-items:center}
+main{width:min(590px,94%);margin:30px auto;border:1px solid #335368;border-radius:20px;overflow:hidden;background:#0b1b2c;box-shadow:0 40px 90px #0005}
+header{padding:25px 6%;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(#85dcff66 .7px, transparent 1px) 0 0/39px 39px,linear-gradient(108deg,#122238,#194866)}
+header:before{content:"";z-index:-1;position:absolute;right:-27px;top:15px;width:210px;height:210px;border-radius:100%;background:repeating-linear-gradient(165deg,transparent 0 5px,#3c203333 9px 16px,transparent 21px 31px),radial-gradient(circle at 18% 70%,#102136 28%,#a04135 65%,#f79657 78%,#fae3b2);box-shadow:6px -4px 19px #ffae6680,inset -3px 4px 3px #ffd59b}
+header:after{content:"";position:absolute;right:-101px;top:77px;width:392px;height:60px;border-bottom:5px solid #fcb57588;transform:rotate(-16deg);border-radius:100%;z-index:-1}
+strong{font:bold italic 30px Arial;letter-spacing:-.06em}h1{font-size:clamp(23px,6vw,32px);line-height:1.15;max-width:70%;margin:16px 0 0;text-shadow:0 1px 5px #0b182a}
+section{padding:5% 6%}small,p{color:#acbdce}small{display:block;margin:6px 0 18px}button,input{font:inherit;border:1px solid #385366;border-radius:10px;padding:12px;width:100%;color:inherit;background:#071321}button{font-weight:bold;cursor:pointer;background:#1a3b4e;margin-top:12px}button:hover{filter:brightness(1.13)}button:disabled{opacity:.5;cursor:default}.primary{color:#121724;background:#ff794b;border:none;padding:15px}
+#packs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:9px 0}#packs label{position:relative;cursor:pointer}#packs input{position:absolute;opacity:0;width:1px}#packs span{display:grid;gap:6px;background:#10273c;border:1px solid #345469;border-radius:10px;padding:16px 2px;text-align:center}#packs b{font-size:clamp(17px,4vw,23px);color:#89f9e3}#packs input:checked+span{background:#123d47;border-color:#76edda}#packs input:focus-visible+span{outline:2px solid white}
+#note{margin:14px 0 0;color:#ffca91}#note:empty{display:none}#card{font:600 clamp(14px,4.6vw,23px) monospace;letter-spacing:1px}#total{font-weight:bold;text-align:right}h2{margin:0;color:#8ef7df}#status{overflow-wrap:anywhere}
+</style></head><body>
+<main><header><strong>НАДИР</strong><h1>Пополнение баланса</h1></header><section>
+<form id="choose"><label>Игровой ID<input id="uid" required maxlength="128" placeholder="Вставь UID из профиля" autocomplete="off" spellcheck="false"></label>
+<small>Открой профиль в игре и нажми на свой ID, чтобы скопировать его.</small>Пакет кредитов<div id="packs"></div><div id="total"></div>
+<button class="primary" id="prepare" disabled>Показать реквизиты</button></form>
+<div id="status" hidden><h2 id="heading"></h2><p id="details"></p>
+<div id="pay" hidden>Карта получателя<input id="card" readonly aria-label="Карта получателя"><button id="copy">Копировать номер</button>
+<p>Сверь сумму и получателя в своём банке. Здесь не нужны данные твоей карты или коды из SMS. Нажми кнопку только после перевода.</p>
+<button class="primary" id="report">Я оплатил</button></div>
+<p id="info"></p><button id="refresh" hidden>Проверить статус</button><button id="again">Назад</button></div>
+<p role="status" id="note">Загрузка пакетов…</p>
+</section></main>
+<script>
+const el=id=>document.getElementById(id)
+let order,pack,busy=false
+async function api(path,body){
+ const res=await fetch('/shop/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ const result=await res.json()
+ if(!res.ok)throw Error(result.error||'Ошибка сервера')
+ return result
+}
+async function run(fn){
+ if(busy)return
+ busy=true;el('note').textContent=''
+ try{await fn()}catch(e){el('note').textContent=e.message||'Нет подключения к серверу'}finally{busy=false}
+}
+function display(result){
+ order={...order,...result}
+ const {state,id,credits,rub,ticket}=order
+ try{localStorage.setItem('nadirOrder',JSON.stringify({ticket,id,state,credits,rub}))}catch{}
+ el('choose').hidden=true;el('status').hidden=false
+ el('details').textContent=id+' · '+credits+' кр. · '+rub+' ₽'
+ el('heading').textContent=({draft:'Переведи '+rub+' ₽',pending:'Заявка отправлена',credited:'Кредиты зачислены',rejected:'Заявка отклонена'})[state]
+ el('pay').hidden=state!=='draft'
+ el('refresh').hidden=state!=='pending'
+ el('again').textContent=state==='draft'?'Изменить пакет':'Новое пополнение'
+ el('card').value=state==='draft'?order.card.replace(/(.{4})(?=.)/g,'$1 '):''
+ el('info').textContent=({draft:'Баланс обновится после проверки администратором.',pending:'Администратор проверит перевод. Сохрани номер заявки и не плати повторно.',credited:'Проверь баланс в профиле игры.',rejected:'Уточни причину у администратора по номеру заявки.'})[state]
+}
+el('copy').onclick=async()=>{el('card').select();try{await navigator.clipboard.writeText(order.card);el('copy').textContent='Скопировано'}catch{}}
+el('choose').onsubmit=e=>{e.preventDefault();if(!el('prepare').disabled)run(async()=>display(await api('prepare',{pack:pack.id,player:el('uid').value.trim()})))}
+el('report').onclick=()=>run(async()=>display(await api('report',{ticket:order.ticket,ack:true})))
+el('again').onclick=()=>{if(busy)return;order=null;try{localStorage.removeItem('nadirOrder')}catch{}el('status').hidden=true;el('choose').hidden=false;el('copy').textContent='Копировать номер';el('note').textContent=''}
+const refresh=()=>run(async()=>display(await api('status',{ticket:order.ticket})))
+el('refresh').onclick=refresh
+setInterval(()=>{if(!document.hidden&&order?.state==='pending')refresh()},15000)
+run(async()=>{
+ const online=location.protocol!=='file:'
+ const {enabled,packages}=online?await api('catalog'):{enabled:false,packages:[{credits:100,rub:99},{credits:550,rub:449},{credits:1200,rub:899}]}
+ for(const p of packages){
+  const label=document.createElement('label'),radio=document.createElement('input'),content=document.createElement('span'),count=document.createElement('b')
+  radio.type='radio';radio.name='pack';count.textContent='◆ '+p.credits
+  content.append(count,p.rub+' ₽');label.append(radio,content);el('packs').append(label)
+  radio.onchange=()=>{pack=p;el('total').textContent='Итого '+p.rub+' ₽'}
+  if(!pack){radio.checked=true;radio.onchange()}
+ }
+ el('prepare').disabled=!enabled
+ if(!enabled){el('note').textContent=online?'Владелец сервера ещё не подключил переводы.':'Предпросмотр. Для пополнения открой /topup на игровом сервере.';return}
+ try{order=JSON.parse(localStorage.getItem('nadirOrder'))}catch{}
+ if(order?.ticket)display(await api('status',{ticket:order.ticket}))
+})
+</script></body></html>

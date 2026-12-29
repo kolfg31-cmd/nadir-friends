@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Надир · Центр управления</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e5f1fc;font:16px/1.5 "Segoe UI",sans-serif;background:radial-gradient(ellipse at 86% 0,#123e4e,transparent 58%),#08111e;min-height:100vh}
+main{width:min(1120px,93%);margin:auto;padding:35px 0}
+header,nav,.stats,.title,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.title{justify-content:space-between}h1{font-size:30px;letter-spacing:1px;margin:0}h1 span{color:#5bf0dc;font-size:13px;font-weight:600;letter-spacing:2px}
+h2{font-size:19px;margin:22px 0 12px}a,button{display:inline-block;text-decoration:none;padding:9px 16px;border:1px solid #47708a;border-radius:8px;color:#dcf7ff;background:#18364d;font:600 14px "Segoe UI";cursor:pointer}a:hover,button:hover{background:#285470}
+nav a:first-child{color:#112532;background:#75efdc;border-color:#75efdc}
+button:disabled{opacity:.5}.stats{margin-top:24px}.card,.rows,.inset{background:#0d1d2c;border:1px solid #264056;border-radius:13px;overflow:hidden}
+.card{flex:1;padding:19px 24px;min-width:145px}.card b{display:block;font-size:32px;font-variant-numeric:tabular-nums}
+small,.card,.sub{color:#a7c3d6}.card b{color:#f0f8ff}.ok{color:#74f1c8}.warn{color:#ff9978}
+.line{padding:16px 21px;border-top:1px solid #273c51}.line:first-child{border-top:none}
+.line>div{flex:1;min-width:155px}.line span{min-width:90px;font-size:15px}
+.inset{padding:15px 20px;overflow:auto}#logs{font:14px/1.8 Consolas,monospace;white-space:pre-wrap;max-height:236px;margin:0;color:#b1d0e7}
+#urls a{background:transparent;border:none;padding:2px 6px;color:#79e0f1;word-break:break-all}#note{min-height:26px;margin:10px 0}
+@media(max-width:600px){main{padding-top:16px}.line>div{width:100%;flex:auto}.line{gap:7px}.line button{margin-left:auto}.card{padding:12px}.card b{font-size:26px}}
+</style></head>
+<body><main>
+<header><h1>НАДИР <span> / СЕРВЕРЫ</span></h1><nav><a target="_blank" rel="noopener" id="game">Открыть игру ↗</a><a target="_blank" rel="noopener" id="shop">Пополнение ↗</a></nav></header>
+<div id="note">Получаю данные…</div>
+<section class="stats"><div class="card">Игроки онлайн<b id="online">—</b></div><div class="card">Матчи<b id="matches">—</b></div><div class="card">CPU сервера<b id="cpu">—</b></div><div class="card">RAM сервера<b id="ram">—</b></div></section>
+<div class="title"><h2>Игровые серверы</h2><small id="uptime"></small></div>
+<section class="rows" id="nodes"></section>
+<h2>Ссылки для подключения</h2><div class="inset" id="urls"></div>
+<h2>События</h2><pre id="logs" class="inset"></pre>
+</main><script nonce="NONCE_TOKEN">
+const $=id=>document.getElementById(id)
+let prev='',locked=false
+function element(tag,text,cls=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
+async function restart(n){
+ if(!confirm('Перезапустить '+n.name+'? Подключённые к порту '+n.port+' игроки потеряют соединение.'))return
+ locked=true
+ try{
+  const res=await fetch('/restart/'+n.port,{method:'POST',headers:{'X-Nadir':'NONCE_TOKEN'}})
+  if(!res.ok)alert(await res.text())
+ }finally{locked=false;prev=''}
+}
+function draw(d){
+ $('note').className='ok';$('note').textContent='●  Мастер '+d.master+'   ·   '+(d.guest?'Гостевой вход':'Firebase')+'   ·   '+(d.shop?'Переводы включены':'Переводы отключены')
+ $('game').href='http://127.0.0.1:'+d.master+'/play/';$('shop').href='http://127.0.0.1:'+d.master+'/topup'
+ $('online').textContent=d.online;$('matches').textContent=d.active;$('cpu').textContent=d.cpu+' %';$('ram').textContent=d.ram+' МБ'
+ $('uptime').textContent='Время работы   '+Math.floor(d.uptime/3600)+' ч '+Math.floor(d.uptime/60)%60+' мин '+d.uptime%60+' с'
+ const key=JSON.stringify(d.nodes)
+ if(prev!==key){
+  prev=key;$('nodes').replaceChildren()
+  for(const n of d.nodes){
+   const row=element('div','','line'),left=element('div','')
+   left.append(element('strong',n.name),element('div',n.mode+'  /  '+n.map,'sub'))
+   const button=element('button',n.up?'Перезапустить':'Запустить')
+   button.disabled=n.busy;button.onclick=()=>restart(n)
+   row.append(left,element('span',(n.up?'● ':'○ ')+n.port,n.up?'ok':'warn'),element('span','Игроков '+n.players),element('span','Матчей '+n.matches),element('span','Комнат '+n.rooms),button)
+   $('nodes').append(row)
+  }
+  $('urls').replaceChildren()
+  for(const url of d.urls){
+   const line=element('div',url.includes('127.0.0.1')?'Этот ПК  ':'Для друзей  ')
+   const link=element('a',url+'/play/');link.href=link.textContent;link.target='_blank';link.rel='noopener'
+   line.append(link);$('urls').append(line)
+  }
+ }
+ $('logs').textContent=d.logs.join('\n')
+}
+async function tick(){
+ try{if(!locked)draw(await (await fetch('/status',{signal:AbortSignal.timeout(3000)})).json())}
+ catch{$('note').className='warn';$('note').textContent='Нет связи с мастером. Повторяю подключение…'}
+ finally{setTimeout(tick,1800)}
+}
+tick()
+</script></body></html>

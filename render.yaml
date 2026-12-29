@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: nadir-friends
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile.guest
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NADIR_AUTH
+        value: guest
+      - key: NADIR_COMPRESS_FRAMES
+        value: "1"

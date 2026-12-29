@@ -1,0 +1,53 @@
+{
+  "firebase": {
+    "apiKey": "",
+    "authDomain": "",
+    "projectId": "",
+    "appId": ""
+  },
+  "network": {
+    "listen": "127.0.0.1",
+    "master": 8080,
+    "dashboard": 8788,
+    "publicUrl": "",
+    "firewall": false,
+    "extraClients": []
+  },
+  "servers": [
+    {
+      "name": "Надир · Рубеж",
+      "port": 7777,
+      "mode": "classic",
+      "map": "frontier"
+    },
+    {
+      "name": "Надир · Реактор",
+      "port": 7778,
+      "mode": "team",
+      "map": "reactor"
+    },
+    {
+      "name": "Надир · Верфь",
+      "port": 7779,
+      "mode": "race",
+      "map": "docks"
+    }
+  ],
+  "shop": {
+    "card": "",
+    "packages": [
+      {
+        "credits": 100,
+        "rub": 99
+      },
+      {
+        "credits": 550,
+        "rub": 449
+      },
+      {
+        "credits": 1200,
+        "rub": 899
+      }
+    ]
+  }
+}
