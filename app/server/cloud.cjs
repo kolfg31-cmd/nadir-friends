@@ -18,7 +18,7 @@ function settings(env=process.env,initial=read()){
  cfg.firebase={apiKey:'',authDomain:'',projectId:'',appId:''}
  const auth=env.NADIR_AUTH||'guest'
  if(!['guest','firebase'].includes(auth))throw Error('NADIR_AUTH must be guest or firebase.')
- if(auth==='guest'&&(env.NADIR_TRANSFER_CARD||env.NADIR_FIREBASE_WEB||env.NADIR_FIREBASE_PROJECT||env.GOOGLE_APPLICATION_CREDENTIALS)){
+ if(auth==='guest'&&(env.NADIR_TRANSFER_CARD||env.NADIR_TRANSFER_PHONE||env.NADIR_FIREBASE_WEB||env.NADIR_FIREBASE_PROJECT||env.GOOGLE_APPLICATION_CREDENTIALS)){
   throw Error('Set NADIR_AUTH=firebase before connecting accounts or payments.')
  }
  if(auth==='firebase'){
@@ -31,6 +31,8 @@ function settings(env=process.env,initial=read()){
   if(env.GOOGLE_APPLICATION_CREDENTIALS&&!fs.existsSync(env.GOOGLE_APPLICATION_CREDENTIALS))throw Error('Missing Firebase Admin credential file.')
  }
  cfg.shop.card=env.NADIR_TRANSFER_CARD||''
+ cfg.shop.phone=env.NADIR_TRANSFER_PHONE||''
+ cfg.shop.prices=JSON.parse(env.NADIR_PRODUCT_PRICES||'{}')
  return {cfg:validate(cfg),key,auth}
 }
 function gateway({key,cfg},bind='0.0.0.0'){

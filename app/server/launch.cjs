@@ -31,7 +31,13 @@ async function launch(cfg=read(),options={}){
  }
  const creds=options.identity||await connect(cfg.firebase)
  const allow=options.edge?.allow||(ip=>ip===local||creds.guestOnly&&n.listen==='0.0.0.0'&&(lan(ip)||n.extraClients.includes(ip)))
- const app=createService({...creds,shop:cfg.shop,allow,log,edge:options.edge})
+ const shop={...cfg.shop}
+ const privateFile=path.join(__dirname,'..','.private','shop.json')
+ if(!creds.guestOnly&&!options.edge&&fs.existsSync(privateFile)){
+  const privateShop=JSON.parse(fs.readFileSync(privateFile,'utf8').replace(/^\uFEFF/,''))
+  if(privateShop.enabled===true)Object.assign(shop,{phone:privateShop.phone,prices:privateShop.prices})
+ }
+ const app=createService({...creds,shop,allow,log,edge:options.edge})
  const urls=[...new Set([publicAddress(cfg),'http://'+local+':'+n.master,...(creds.guestOnly&&n.listen==='0.0.0.0'?Object.values(os.networkInterfaces()).flat().filter(x=>x.family==='IPv4'&&lan(x.address)).map(x=>'http://'+x.address+':'+n.master):[])])]
  let last=process.cpuUsage(),stamp=performance.now(),cpu=0,stopping=false
  const meter=setInterval(()=>{
@@ -58,7 +64,7 @@ async function launch(cfg=read(),options={}){
   })
   return {master:n.master,nodes,online:app.online.size,active:[...app.arenas.values()].filter(running).length,
    cpu:+cpu.toFixed(1),ram:Math.round(process.memoryUsage.rss()/1048576),uptime:Math.round(process.uptime()),
-   logs:logs.slice(),urls,guest:!!creds.guestOnly,shop:!!(!creds.guestOnly&&cfg.shop.card)}
+   logs:logs.slice(),urls,guest:!!creds.guestOnly,shop:app.shopEnabled}
  }
  function handleMonitor(req,res,remote=false){
   return serve(req,res,remote).catch(()=>{if(!res.headersSent)res.writeHead(500);res.end()})

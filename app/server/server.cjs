@@ -151,9 +151,9 @@ function createService({firebase,fire,auth,verify,guestOnly=false,edges=[],shop=
     if(peer.arena.game.phase==='battle'&&!peer.arena.game.winner)peer.arena.tools(peer,{})
     if(modes[peer.arena.game.mode].experimental)exit(peer,'Ранний доступ отключён')
    }
-   if(peer.player)peer.player.badge=role(u)
+   if(peer.player)Object.assign(peer.player,{badge:role(u),skin:u.skin,agentQuality:u.agentQuality,finishQuality:u.finishQuality,finishes:normalizeFinishes(u.finishes)})
   }
-  if(previous&&role(previous)!==role(u))peer.pushProfile()
+  if(previous&&(role(previous)!==role(u)||previous.email!==u.email))peer.pushProfile()
   return peer.profile()
  }
  function rooms(){
@@ -214,10 +214,10 @@ function createService({firebase,fire,auth,verify,guestOnly=false,edges=[],shop=
    const type=kind==='skin'?'agent':kind
    const player=await db.update(p.id,user=>{
     const inv=user.inventory
-    if(type==='agent'&&i<4){user.skin=i;if(!inv.agents.includes(i))inv.agents.push(i)}
+    if(type==='agent'&&i<4){requireThat(inv.agents.includes(i),'Агент доступен в магазине');user.skin=i}
     else if(type==='finish'&&i<finishCount){
      requireThat(integer(d.weapon,guns.length-1),'Выбери оружие')
-     if(!inv.skins.includes(i))inv.skins.push(i)
+     requireThat(inv.skins.includes(i),'Окраска доступна в магазине')
      user.finishes[d.weapon]=i
     }else if(type==='gun'&&guns[i]){if(!inv.guns.includes(i))inv.guns.push(i)}
     else if(type==='item'&&consumables[i]||type==='case'&&i<3){
@@ -263,6 +263,12 @@ function createService({firebase,fire,auth,verify,guestOnly=false,edges=[],shop=
   requireThat(peer.id&&!peer.closed&&online.get(peer.id)===peer,'Войди в профиль')
   const p=db.find(peer.id),a=peer.arena
   requireThat(!banned(p),banNotice(p))
+  if(d.op==='shopPass'){requireThat(!guestOnly);return store.issuePass(p)}
+  if(d.op==='openCase'){
+   requireThat(!guestOnly)
+   await db.update(peer.id,user=>require('./products.cjs').openCase(user,d.index))
+   return peer.profile()
+  }
   if(d.op==='browse')return {ping:peer.rtt??null,rooms:directory(arenas,peer,p,d.code)}
   if(d.op==='search'){queue.search(peer,p,d);return true}
   if(d.op==='cancel'){queue.cancel(peer);return true}
@@ -280,19 +286,22 @@ function createService({firebase,fire,auth,verify,guestOnly=false,edges=[],shop=
   }
   if(d.op==='style'||d.op==='profile'){
    const saved=await db.update(peer.id,user=>{
+    const q=d.quality??4
+    const owns=(kind,i)=>i===0||integer(q,4)&&user.inventory.variants.includes(kind+'-'+i+'-q'+q)
     if(d.op==='profile'){
      user.name=nickname(d.name)
-     requireThat(integer(d.avatar,7)&&user.inventory.agents.includes(d.skin),'Проверь аватар')
+     requireThat(integer(d.avatar,7)&&d.skin===user.skin,'Проверь аватар')
      user.avatar=d.avatar;user.skin=d.skin
     }else if(d.kind==='agent'){
-     requireThat(user.inventory.agents.includes(d.index),'Агент не найден')
+     requireThat(integer(d.index,3)&&owns('agent',d.index),'Сначала купи агента в магазине')
+     user.agentQuality=q
      user.skin=d.index
     }else{
-     requireThat(d.kind==='weapon'&&integer(d.weapon,guns.length-1)&&user.inventory.skins.includes(d.index),'Окраска не найдена')
-     user.finishes[d.weapon]=d.index
+     requireThat(d.kind==='weapon'&&integer(d.weapon,guns.length-1)&&integer(d.index,5)&&owns('finish',d.index),'Сначала купи окраску в магазине')
+     user.finishes[d.weapon]=d.index;user.finishQuality[d.weapon]=q
     }
    })
-   if(peer.player)Object.assign(peer.player,{name:saved.name,avatar:saved.avatar,skin:saved.skin,finishes:normalizeFinishes(saved.finishes)})
+   if(peer.player)Object.assign(peer.player,{name:saved.name,avatar:saved.avatar,skin:saved.skin,agentQuality:saved.agentQuality,finishQuality:saved.finishQuality,finishes:normalizeFinishes(saved.finishes)})
    return peer.profile()
   }
   if(d.op==='leave'){exit(peer);return true}
@@ -482,7 +491,7 @@ function createService({firebase,fire,auth,verify,guestOnly=false,edges=[],shop=
   for(const ws of wsServer.clients)ws.terminate()
   wsServer.close();await new Promise(r=>{service.close(r);service.closeAllConnections()});await db.close()
  }
- return {service,stop,arenas,online,db,queue,hosts,startNode,stopNode}
+ return {service,stop,arenas,online,db,queue,hosts,startNode,stopNode,shopEnabled:store.enabled}
 }
 module.exports={createService}
 if(require.main===module)require('./launch.cjs').main()

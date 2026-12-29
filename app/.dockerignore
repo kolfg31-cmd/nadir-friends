@@ -1,0 +1,17 @@
+**
+!assets/
+!assets/index.html
+!assets/game.js
+!assets/three.mjs
+!server/
+!server/*.cjs
+!server/package.json
+!server/package-lock.json
+!server/*.html
+!server/signin.js
+!config.json
+!engine.js
+!traversal.js
+!loot.js
+!missions.js
+!Dockerfile

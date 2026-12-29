@@ -385,7 +385,7 @@ function applyControl(p,input,dt,now,match){
 }
 function snapshot(p,now){
  const {id,index,name,life,hp,points,gun,shot,hit,range,bot}=p
- return {id,index,name,life,hp,points,gun,shot,hit,range,bot,skin:p.skin,finish:validFinish(p.finishes?.[gun]),armor:p.armor,
+ return {id,index,name,life,hp,points,gun,shot,hit,range,bot,skin:p.skin,aq:p.agentQuality??4,fq:p.finishQuality?.[gun]??4,finish:validFinish(p.finishes?.[gun]),armor:p.armor,
   team:p.team,reached:p.reached,shotGun:p.shotGun,...(p.vr?{vr:p.vr,magStep:p.magStep||0}:{}),
   floor:round(p.floor),crouch:p.crouch,grapple:p.grapple,hook:p.hook?[p.hook.x,p.hook.y,p.hook.z]:null,hookWait:Math.max(0,Math.round(p.hookReady-now)),
   air:hp&&now>=p.takeoff&&now-p.takeoff<jumpMs?Math.floor(now-p.takeoff):-1,

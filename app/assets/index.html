@@ -471,7 +471,7 @@ summary{cursor:pointer;color:#88dedf}p,details,label{color:#c3d6e0;line-height:1
 <div class="fitting"><div id="stage34"><small id="previewName"></small><canvas id="previewCanvas" aria-label="Перетащи, чтобы повернуть модель"></canvas>
 <div class="row"><button id="far34" aria-label="Отдалить">−</button><button id="home34" aria-label="Сбросить вид">↺</button><button id="near34" aria-label="Приблизить">+</button></div></div>
 <div class="stack"><div class="row"><button id="agents34">Агенты</button><button id="weapons34">Оружие</button></div>
-<select id="model34" aria-label="Модель оружия"></select><div id="variants"></div><p id="wardrobeMessage" role="status"></p><button id="equip34" class="prime">Применить</button></div>
+<select id="model34" aria-label="Модель оружия"></select><div id="variants"></div><select id="styleQuality" aria-label="Степень износа" hidden></select><p id="wardrobeMessage" role="status"></p><button id="equip34" class="prime">Применить</button><button id="shop34" hidden>Скопировать ссылку на товар</button></div>
 </div></dialog>
 <dialog id="account" class="console"><div class="stack">
 <div class="bar"><h2>Профиль бойца</h2><button data-close>Закрыть</button></div>
@@ -479,7 +479,7 @@ summary{cursor:pointer;color:#88dedf}p,details,label{color:#c3d6e0;line-height:1
 <div class="records" id="records"></div><p id="statScope"></p>
 <details id="editPilot"><summary>Позывной и аватар</summary>
 <div class="stack"><div id="faces"></div><div class="row"><input id="nick" aria-label="Позывной" maxlength="16" placeholder="Позывной"><button id="save">Сохранить</button></div></div></details>
-<details id="collection" hidden><summary>Склад аккаунта · <b id="balance"></b></summary><div class="row"><button id="accountStyle">Инвентарь</button><button id="topupLink" hidden>Скопировать ссылку для пополнения</button></div><p id="stored"></p></details>
+<details id="collection" hidden><summary>Склад аккаунта · <b id="balance"></b></summary><div class="row"><button id="accountStyle">Инвентарь</button><button id="topupLink" hidden>Ссылка на магазин</button></div><p id="stored"></p><div id="openCases"></div></details>
 <div class="row"><button id="early" class="amber" hidden>Тестовые фишки</button><button id="openStaff" hidden>Панель разработчика</button></div>
 <div class="stack" id="loginForm">
 <small>Вход в аккаунт</small>
@@ -501,13 +501,13 @@ summary{cursor:pointer;color:#88dedf}p,details,label{color:#c3d6e0;line-height:1
 <div class="bar"><h2 id="staffTitle">Панель разработчика</h2><button data-close>Назад</button></div>
 <nav id="staffTabs"><button data-pane="people">Игроки</button><button data-pane="servers">Серверы</button><button data-pane="testing">Инструменты</button><button id="ordersTab" data-pane="orders">Заявки</button></nav>
 <section id="people" class="stack">
-<div class="row"><input id="queryPilot" placeholder="Ник, UID или почта" aria-label="Ник, UID или почта"><button id="lookup">Найти</button><button id="myself">Я</button></div>
+<div class="row"><input id="queryPilot" placeholder="Ник, игровой ID, UID или почта" aria-label="Ник, игровой ID, UID или почта"><button id="lookup">Найти</button><button id="myself">Я</button></div>
 <div id="targetPane" class="stack" hidden><strong id="foundName"></strong><p id="foundInfo"></p>
 <div id="moderate" class="stack"><div class="row fields"><input id="banReason" placeholder="Причина блокировки" maxlength="160" aria-label="Причина"><select id="duration" aria-label="Срок блокировки"><option value="60">1 час</option><option value="1440">Сутки</option><option value="10080">7 дней</option><option value="43200">30 дней</option><option value="custom">Свой срок</option><option value="0">Навсегда</option></select></div>
 <input id="customMinutes" type="number" min="1" max="5256000" placeholder="Минуты" hidden>
 <div class="row"><button id="blockPilot" class="danger">Заблокировать</button><button id="unblockPilot">Разбанить</button><button id="rolePilot">Назначить админом</button></div></div>
 <div id="issueGear" class="stack"><small>Выдача снаряжения</small>
-<div class="row fields"><select id="giftKind" aria-label="Категория"><option value="gun">Оружие</option><option value="agent">Агент</option><option value="finish">Скин оружия</option><option value="case">Кейс</option><option value="item">Предмет</option></select><select id="giftGun" hidden aria-label="Модель оружия"></select><select id="gift" aria-label="Предмет выдачи"></select>
+<div class="row fields"><select id="giftKind" aria-label="Категория"><option value="gun">Оружие</option><option value="case">Кейс</option><option value="item">Предмет</option></select><select id="giftGun" hidden aria-label="Модель оружия"></select><select id="gift" aria-label="Предмет выдачи"></select>
 <input id="qty" type="number" min="1" max="99" value="1" aria-label="Количество" hidden></div>
 <button class="prime" id="givePilot">Выдать</button></div>
 </div></section>

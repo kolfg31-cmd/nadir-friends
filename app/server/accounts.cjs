@@ -1,6 +1,6 @@
 'use strict'
-const {randomBytes}=require('node:crypto')
-const ownerMail='disabled@example.invalid'
+const {randomBytes,randomInt}=require('node:crypto')
+const ownerMail=(process.env.NADIR_OWNER_EMAIL||'').trim().toLowerCase()
 const lower=v=>String(v||'').trim().normalize('NFKC').toLowerCase()
 const validUid=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v)&&!/^__.*__$/.test(v)
 class Denied extends Error{}
@@ -37,7 +37,39 @@ function banNotice(p){
 function fresh(id,name){
  const invite=Array.from(randomBytes(16),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('')
  return {id,name,invite,friends:[],avatar:0,skin:0,finishes:Array(18).fill(0),admin:false,developer:false,banEnd:0,reason:'',email:'',credits:0,
-  stats:{played:0,wins:0,kills:0,deaths:0},inventory:{guns:[],agents:[0,1,2,3],skins:[0,1,2,3,4,5],items:[0,0,0,0,0],cases:[0,0,0]}}
+  stats:{played:0,wins:0,kills:0,deaths:0},inventory:{guns:[],agents:[0],skins:[0],items:[0,0,0,0,0],cases:[0,0,0]}}
+}
+// The old inventory contained every style by default. Only settled purchases survive migration.
+function syncStyles(p){
+ const full=p.developer===true&&p.email===ownerMail
+ const permits=p.purchasedStyles||{}
+ const variants=p.inventory.variants=[]
+ const owned=(kind,count)=>{
+  const list=[0]
+  for(let i=1;i<count;i++){
+   const key=kind+'-'+i
+   for(let q=0;q<5;q++){
+    const sku=key+'-q'+q
+    if(full||permits[sku]===true||(q===4&&permits[key]===true)){
+     variants.push(sku);if(!list.includes(i))list.push(i)
+    }
+   }
+  }
+  return list
+ }
+ p.inventory.agents=owned('agent',4)
+ p.inventory.skins=owned('finish',6)
+ if(!p.inventory.agents.includes(p.skin))p.skin=0
+ p.finishes=Array.from({length:18},(_,i)=>p.inventory.skins.includes(p.finishes?.[i])?p.finishes[i]:0)
+ function match(kind,i,q){
+  if(!i)return 4
+  const prefix=kind+'-'+i+'-q'
+  if(variants.includes(prefix+q))return Number(q)
+  return Number(variants.findLast(key=>key.startsWith(prefix)).at(-1))
+ }
+ p.agentQuality=match('agent',p.skin,p.agentQuality)
+ p.finishQuality=p.finishes.map((f,i)=>match('finish',f,p.finishQuality?.[i]))
+ return p
 }
 function encode(p){
  const {id,name,credits,admin,developer,...fields}=p
@@ -59,6 +91,7 @@ function accounts(fire){
   const key=String(value||'').trim()
   if(!key||key.length>320)return null
   if(!fire)return exact?find(key):local(key)
+  if(!exact&&/^[1-9][0-9]{7}$/.test(key))return byGameId(key)
   if(validUid(key)){
    const snap=await users.doc(key).get()
    if(snap.exists)return decode(snap)
@@ -69,14 +102,23 @@ function accounts(fire){
   requireThat(rows.size<2,'Несколько совпадений. Введи UID.')
   return decode(rows.docs[0])
  }
+ async function byGameId(value){
+  const key=String(value??'').trim()
+  if(!/^[1-9][0-9]{7}$/.test(key)||!fire)return null
+  const record=await fire.collection('playerIds').doc(key).get()
+  if(!record.exists||!validUid(record.get('uid')))return null
+  const p=await lookup(record.get('uid'),true)
+  return p?.gameId===key?p:null
+ }
  const tails=new Map()
  function update(id,edit,create=false){
   requireThat(validUid(id),'Проверь UID')
   function change(old){
    requireThat(create||old,'Нет такого игрока')
    const p=old||fresh(id,'')
+   syncStyles(p)
    edit(p)
-   return p
+   return syncStyles(p)
   }
   const busy='Этот ник уже занят'
   if(!fire){
@@ -88,12 +130,22 @@ function accounts(fire){
   const task=(tails.get(id)||Promise.resolve()).catch(()=>{}).then(()=>fire.runTransaction(async tx=>{
    const ref=users.doc(id),snap=await tx.get(ref),old=decode(snap),alias=old&&lower(old.name)
    const p=change(old),key=lower(p.name)
+   let reservation
+   if(!p.gameId){
+    for(let i=0;i<12;i++){
+     const num=String(randomInt(10000000,100000000))
+     const candidate=fire.collection('playerIds').doc(num)
+     if(!(await tx.get(candidate)).exists){reservation=candidate;p.gameId=num;break}
+    }
+    requireThat(reservation,'Не удалось выделить игровой ID. Повтори вход.')
+   }
    if(alias!==key){
     const name=names.doc(key),reserved=await tx.get(name)
     requireThat(!reserved.exists||reserved.get('uid')===id,busy)
     tx.set(name,{uid:id})
     if(alias)tx.delete(names.doc(alias))
    }
+   if(reservation)tx.create(reservation,{uid:id})
    const doc=encode(p)
    if(!snap.exists||!require('node:util').isDeepStrictEqual(snap.data(),doc))tx.set(ref,doc)
    return p
@@ -127,8 +179,8 @@ function accounts(fire){
  function log(actor,event,target,detail=''){
   if(fire)track(fire.collection('audit').add({at:Date.now(),actor,event,target,detail:String(detail).slice(0,300)}).catch(e=>console.error('Audit',e.code)))
  }
- function profile(p){return {id:p.id,name:p.name,invite:p.invite,friends:p.friends,avatar:p.avatar,skin:p.skin,finishes:p.finishes,credits:p.credits,stats:p.stats,inventory:p.inventory,role:role(p)}}
- function summary(p){return {id:p.id,name:p.name,role:role(p),ban:banned(p)?banNotice(p):null}}
- return {fire,find,lookup,update,login,profile,summary,log,forgetGuest:id=>cache.delete(id),async close(){await Promise.allSettled([...jobs])}}
+ function profile(p){return {id:p.id,gameId:p.gameId,agentQuality:p.agentQuality,finishQuality:p.finishQuality,name:p.name,invite:p.invite,friends:p.friends,avatar:p.avatar,skin:p.skin,finishes:p.finishes,credits:p.credits,stats:p.stats,inventory:p.inventory,role:role(p)}}
+ function summary(p){return {id:p.id,gameId:p.gameId,name:p.name,role:role(p),ban:banned(p)?banNotice(p):null}}
+ return {fire,find,lookup,byGameId,update,login,profile,summary,log,forgetGuest:id=>cache.delete(id),async close(){await Promise.allSettled([...jobs])}}
 }
-module.exports={accounts,role,nickname,verifier,verifyIdentity,banned,banNotice,requireThat,Denied,validUid}
+module.exports={ownerMail,syncStyles,accounts,role,nickname,verifier,verifyIdentity,banned,banNotice,requireThat,Denied,validUid}

@@ -2713,7 +2713,7 @@ function applyControl(p,input,dt,now,match){
 }
 function snapshot(p,now){
  const {id,index,name,life,hp,points,gun,shot,hit,range,bot}=p
- return {id,index,name,life,hp,points,gun,shot,hit,range,bot,skin:p.skin,finish:validFinish(p.finishes?.[gun]),armor:p.armor,
+ return {id,index,name,life,hp,points,gun,shot,hit,range,bot,skin:p.skin,aq:p.agentQuality??4,fq:p.finishQuality?.[gun]??4,finish:validFinish(p.finishes?.[gun]),armor:p.armor,
   team:p.team,reached:p.reached,shotGun:p.shotGun,...(p.vr?{vr:p.vr,magStep:p.magStep||0}:{}),
   floor:round(p.floor),crouch:p.crouch,grapple:p.grapple,hook:p.hook?[p.hook.x,p.hook.y,p.hook.z]:null,hookWait:Math.max(0,Math.round(p.hookReady-now)),
   air:hp&&now>=p.takeoff&&now-p.takeoff<jumpMs?Math.floor(now-p.takeoff):-1,
@@ -3208,12 +3208,12 @@ const view={x:0,z:0,a:0,pitch:0,floor:0,crouch:false,hook:null,fall:null,takeoff
 let hookCount=0,hookSync=0
 let xrInput=null,xrActive=false,xrHeading=0
 let firing=false,joyX=0,joyZ=0,swap=0,slot=0,action=0,burst=0,dashUntil=0,dashReady=0
-let skin=read('skin',0),pick=0,dropId=0,use=0,item=0,dashCount=0,zoom=false
+let skin=0,pick=0,dropId=0,use=0,item=0,dashCount=0,zoom=false
 let dashX=0,dashZ=0,stickArmed=true
 let jumpCount=0,jumpAt=-Infinity,frameAt=0
 function validSkin(value){return Number.isInteger(value)&&value>=0&&value<4?value:0}
 skin=validSkin(skin)
-let finishes=normalizeFinishes(read('finishes',[]))
+let finishes=normalizeFinishes([])
 function resetKeys(){
  buttons.clear();joyX=joyZ=0;firing=false;moving=false;$('stick').style.transform=''
  zoom=false;stickArmed=true
@@ -3356,11 +3356,11 @@ function receive(data){
   if(!old){
    if(match.mode==='survival'&&match.phase==='battle'&&!match.winner){room.send({type:'inProgress',target:id});return}
    if(players.length>=rules(match.mode).capacity){room.send({type:'full',target:id});return}
-   const p=makePlayer(id,data.name,players,false,match.mode);p.shield=now+1800;p.skin=validSkin(data.skin)
+   const p=makePlayer(id,data.name,players,false,match.mode);p.shield=now+1800;p.skin=0
    players.push(p);logLine(p.name+' подключился')
   }
   const peer=players.find(p=>p.id===id)
-  if(peer){peer.skin=validSkin(data.skin);peer.finishes=normalizeFinishes(data.finishes)}
+  if(peer){peer.skin=0;peer.finishes=normalizeFinishes([])}
   inputs.set(id,{...data,stamp:now})
  }else{
   if(leader&&leader!==id)return
@@ -3368,6 +3368,7 @@ function receive(data){
   if(data.type==='full'&&data.target===clientId){leaveGame('Все места заняты');return}
   if(data.type==='closed'){leaveGame('Ведущий вышел');return}
   if(data.type!=='frame'||data.seq<=received||!Object.hasOwn(modes,data.mode)||!Array.isArray(data.players)||data.players.length>rules(data.mode).capacity||!data.players.some(p=>p.id===clientId))return
+  for(const p of data.players)if(!p.bot){p.skin=0;p.finish=0}
   leader=id;received=data.seq;lastHost=now
   data.drops=unpackDrops(data.drops)
   updateState(data,now)
@@ -4123,21 +4124,45 @@ function weapon(g,index,finish=0,detachable=false){
  part(g,0,.026,.153,.104,.046,.017,tint)
  detailGun(g,index,length);mergeParts(g)
 }
+const qualityNames=['Закалённое в боях','Поношенное','После полевых испытаний','Немного поношенное','Прямо с завода']
+const wearMaterials=new Map()
+function applyWear(model,q){
+ if(!Number.isInteger(q)||q<0||q>=4)return
+ if(!wearMaterials.has(q)){
+  const amount=(4-q)/4
+  const map=paint(256,(ctx,n)=>{
+   let state=911
+   const rand=()=>((state=(state*16807)%2147483647)/2147483647)
+   ctx.fillStyle='white';ctx.fillRect(0,0,n,n)
+   for(let i=0;i<1150*amount;i++){
+    const x=rand()*n,y=rand()*n,edge=Math.min(x,y,n-x,n-y)<18
+    ctx.strokeStyle=rand()<.25?'#edd3a9':'#565556'
+    ctx.globalAlpha=(edge?.85:.38)*amount
+    ctx.lineWidth=.6+rand()*(edge?4:2)
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rand()*12,y+rand()*6);ctx.stroke()
+   }
+  })
+  const mat=new T.MeshStandardMaterial({map,vertexColors:true,roughness:.48+.48*amount,metalness:.26-.18*amount})
+  mat.color.setRGB(1-.17*amount,1-.28*amount,1-.38*amount)
+  wearMaterials.set(q,mat)
+ }
+ model.traverse(o=>{if(o.isMesh&&o.material===suitMetal)o.material=wearMaterials.get(q)})
+}
 const armory=guns.map((_,i)=>{const model=new T.Group();weapon(model,i);return model})
 const paintCache=new Map()
-function gunModel(index,value){
+function gunModel(index,value,q=4){
  const finish=validFinish(value)
  if(!finish)return armory[index]
- const key=index*finishCount+finish
+ const key=(index*finishCount+finish)*5+q
  if(!paintCache.has(key)){
-  const model=new T.Group();weapon(model,index,finish);paintCache.set(key,model)
+  const model=new T.Group();weapon(model,index,finish);model.userData.quality=q;applyWear(model,q);paintCache.set(key,model)
  }
  return paintCache.get(key)
 }
-function fitWeapon(model,id,style){
+function fitWeapon(model,id,style,q=4){
  const finish=validFinish(style)
- if(model.held===id&&model.gun.children[0]?.userData.finish===finish)return
- model.gun.clear();model.gun.add(gunModel(id,finish).clone())
+ if(model.held===id&&model.gun.children[0]?.userData.finish===finish&&(model.gun.children[0]?.userData.quality??4)===q)return
+ model.gun.clear();model.gun.add(gunModel(id,finish,q).clone())
  model.held=id;model.flare.position.z=-.52-barrels[id]
 }
 const guardMaterial=new T.ShaderMaterial({
@@ -4145,7 +4170,7 @@ const guardMaterial=new T.ShaderMaterial({
   vertexShader:'varying float edge;void main(){vec4 p=modelViewMatrix*vec4(position,1.);edge=pow(1.-max(0.,dot(normalize(normalMatrix*normal),normalize(-p.xyz))),2.);gl_Position=projectionMatrix*p;}',
   fragmentShader:'varying float edge;void main(){gl_FragColor=vec4(.19,.62,1.,.04+.56*edge);}'
  })
-function trooper(index,skin=0,team=-1,parent=scene){
+function trooper(index,skin=0,team=-1,parent=scene,quality=4){
  skin=validSkin(skin)
  const suit=agentSuits[skin],{ivory,metal,dark}=suit
  const root=group(parent),body=group(root),head=group(body,0,1.75,0),legs=[],arms=[],accent=squads[team]?.armor??suit.accent
@@ -4231,7 +4256,8 @@ function trooper(index,skin=0,team=-1,parent=scene){
  for(const {leg,calf} of legs){leg.remove(calf);mergeParts(leg);mergeParts(calf);leg.add(calf)}
  const flare=glow(body,0,1.34,-1.51,.94,0xff9623);flare.visible=false
  const guard=new T.Mesh(roundGeo,guardMaterial);guard.position.y=1.1;guard.scale.set(1.46,2.4,1.4);guard.visible=false;body.add(guard)
- return {root,head,body,legs,arms,gun,flare,guard,skin,held:0,footprint,team,marker}
+ if(skin)for(const obj of [chest,head,...arms,...legs.map(l=>l.leg)])applyWear(obj,quality)
+ return {root,head,body,legs,arms,gun,flare,guard,skin,quality,held:0,footprint,team,marker}
 }
 function animate(model,now,run,lift=0,floor=0,duck=0){
  const tuck=lift/jumpPeak
@@ -4346,11 +4372,11 @@ function draw(t,dt){
   for(const p of state.players){
    if(p.id===clientId)continue
    let g=actors.get(p.id)
-   if(!g||g.skin!==p.skin||g.team!==p.team){
+   if(!g||g.skin!==p.skin||g.quality!==(p.aq??4)||g.team!==p.team){
     if(g)scene.remove(g.root)
-    g=trooper(p.index,p.skin,p.team);actors.set(p.id,g)
+    g=trooper(p.index,p.skin,p.team,scene,p.aq);actors.set(p.id,g)
    }
-   fitWeapon(g,p.gun,p.finish)
+   fitWeapon(g,p.gun,p.finish,p.fq)
    g.gun.rotation.y=.27+(guns[p.gun].melee?Math.sin(Math.PI*clamp((t-(swingAt.get(p.id)??-500))/270,0,1))*1.28:0)
    g.root.visible=!!p.hp
    if(!g.root.visible)continue
@@ -4373,9 +4399,9 @@ function draw(t,dt){
    if(p.hook)showCable(cables[p.index],new T.Vector3(p.x,p.floor+1.3,p.z),new T.Vector3(...p.hook))
    g.flare.visible=visuals.shotFx&&t<(flashes.get(p.id)||0)
   }
-  if(weapons[me.gun].userData.finish!==validFinish(me.finish)){
+  if(weapons[me.gun].userData.finish!==validFinish(me.finish)||(weapons[me.gun].userData.quality??4)!==(me.fq??4)){
    rig.remove(weapons[me.gun])
-   weapons[me.gun]=gunModel(me.gun,me.finish).clone();rig.add(weapons[me.gun])
+   weapons[me.gun]=gunModel(me.gun,me.finish,me.fq).clone();rig.add(weapons[me.gun])
   }
   weapons.forEach((g,i)=>g.visible=i===me.gun)
   support.visible=barrels[me.gun]>.6
@@ -5111,10 +5137,10 @@ const skins=['Пионер','Хищник','Призма','Фантом']
 function skinLabel(){$('skin').textContent='Инвентарь  ·  '+skins[skin]+'  ›'}
 skinLabel()
 const samples=[mascot]
-function setSkin(index){
+function setSkin(index,quality=4){
  mascot.root.visible=false;skin=index
- mascot=samples.find(g=>g.skin===skin)
- if(!mascot){mascot=trooper(0,skin);samples.push(mascot)}
+ mascot=samples.find(g=>g.skin===skin&&g.quality===quality)
+ if(!mascot){mascot=trooper(0,skin,-1,scene,quality);samples.push(mascot)}
  mascot.root.visible=!state||state.phase==='lobby';skinLabel()
 }
 let bagKey='',lastTake=-1000,lastId=0
@@ -5379,8 +5405,8 @@ function restoreGuest(reason=''){
  session=pilot=null;clientId=localRef;verifier='';switchContacts(null)
  $('email').value=''
  $('confirm').hidden=true;$('authCode').value=$('authLink').value=$('password').value=''
- $('wardrobe').close();$('staff').close();$('labPanel').close();finishes=normalizeFinishes(read('finishes',[]))
- nick=read('name',guestName);avatar=read('guestAvatar',0);setSkin(validSkin(read('skin',0)));updateEarly()
+ $('wardrobe').close();$('staff').close();$('labPanel').close();finishes=normalizeFinishes([])
+ nick=read('name',guestName);avatar=read('guestAvatar',0);setSkin(0);updateEarly()
  renderProfile();broadcastStatus()
  if(reason){$('authMsg').textContent=reason;tip(reason)}
 }
@@ -5651,7 +5677,7 @@ function renderProfile(){
  $('nick').value=nick;chooseAvatar(avatar)
  $('identity').textContent=signed?'Уровень '+pilotLevel(pilot.stats)+' · '+(pilot.guest?'Гостевая сессия':pilot.email+(pilot.google?' · Google':'')):'Гостевой профиль на устройстве'
  $('rank').hidden=!admin&&!dev;$('rank').textContent=badges[pilot?.role]||''
- $('copyId').hidden=!signed;$('copyId').textContent=signed?'ID '+pilot.id:''
+ $('copyId').hidden=!pilot?.gameId;$('copyId').textContent=pilot?.gameId?'ID '+pilot.gameId:''
  const stats=pilot?.stats||read('soloStats',{played:0,wins:0,kills:0,deaths:0})
  $('records').replaceChildren()
  for(const [key,label] of [['played','Матчи'],['wins','Победы'],['kills','Убийства'],['deaths','Гибели']]){
@@ -5663,6 +5689,14 @@ function renderProfile(){
  $('collection').hidden=!signed||pilot.guest
  if(signed){
   const inv=pilot.inventory
+  $('openCases').replaceChildren()
+  inv.cases.forEach((count,i)=>{
+   if(!count||pilot.guest)return
+   const btn=document.createElement('button')
+   btn.textContent='Открыть «'+caseNames[i]+'» · '+['2 аптечки и бронепластина','2 ускорителя и 2 гранаты','бронепластина и 2 щита'][i]
+   btn.onclick=async()=>{btn.disabled=true;try{applyPilot(await rpc('openCase',{index:i}));$('authMsg').textContent='Предметы добавлены на склад'}catch(e){$('authMsg').textContent=e.message;btn.disabled=false}}
+   $('openCases').append(btn)
+  })
   $('balance').textContent=pilot.credits+' кр.'
   $('topupLink').hidden=!pilot.store
   $('stored').textContent=['Оружие · '+(inv.guns.map(i=>guns[i].name).join(', ')||'—'),
@@ -5698,7 +5732,8 @@ function updateEarly(){
 function applyPilot(data){
  const changed=pilot?.role!==data.role
  pilot=data;switchContacts(data);finishes=normalizeFinishes(data.finishes);clientId=data.ref;nick=data.name;avatar=data.avatar
- if(skin!==data.skin)setSkin(data.skin)
+ if(skin!==data.skin||mascot.quality!==data.agentQuality)setSkin(data.skin,data.agentQuality)
+ window.dispatchEvent(new Event('nadir:inventory'))
  if(changed){
   $('staff').close();$('labPanel').close()
   updateEarly()
@@ -5712,7 +5747,7 @@ function soloRecord(frame,player){
  save('soloStats',stats)
 }
 $('profile').onclick=()=>{renderProfile();show('account')}
-$('copyId').onclick=()=>copy(pilot.id)
+$('copyId').onclick=()=>copy(pilot.gameId)
 function authAction(id,fn){
  $(id).onclick=async()=>{
   if($('account').dataset.busy)return
@@ -5767,7 +5802,14 @@ authAction('logout',async()=>{
  $('authMsg').textContent='Выход выполнен'
 })
 $('account').addEventListener('close',()=>{$('password').value=''})
-$('topupLink').onclick=()=>copy(config.server+'/topup')
+async function copyShop(sku=''){
+ try{
+  const key=await rpc('shopPass')
+  await copy(config.server+'/topup#'+new URLSearchParams({pass:key,sku}))
+  $('authMsg').textContent='Личная ссылка на магазин действует 15 минут. Не пересылай её.'
+ }catch(e){$('authMsg').textContent=e.message}
+}
+$('topupLink').onclick=()=>copyShop()
 function updateOrderCount(){
  const count=pilot?.pending||0
  $('ordersTab').textContent=count?'Заявки · '+count:'Заявки'
@@ -5919,17 +5961,18 @@ async function loadOrders(){
  for(const r of rows){
   const card=document.createElement('div'),desc=document.createElement('p')
   card.className='serverCard'
-  desc.textContent=r.name+' · '+r.credits+' кр. · '+r.rub+' ₽\n'+r.player+'\n'+r.id+' · '+new Date(r.submitted).toLocaleString()+' · '+({pending:'Ожидает',credited:'Зачислено',rejected:'Отклонено'})[r.state]
+  const product=r.sku?r.title+' · '+r.sku:r.credits+' кр.'
+  desc.textContent=(r.gameId?'ID '+r.gameId+' · ':'')+r.name+' · '+product+' · '+r.rub+' ₽\n'+r.player+'\n'+r.id+' · '+new Date(r.submitted).toLocaleString()+' · '+({pending:'Ожидает',credited:'Зачислено',rejected:'Отклонено'})[r.state]
   card.append(desc);$('orderList').append(card)
-  if(r.state!=='pending'||r.player===pilot.id)continue
+  if(r.state!=='pending'||r.player===pilot.id||r.sku&&(pilot.role!=='developer'||r.buyer===pilot.id))continue
   const label=document.createElement('input'),buttons=document.createElement('div')
   label.placeholder='Метка перевода';label.maxLength=48
   buttons.className='row'
   for(const approve of [true,false]){
-   buttons.append(staffButton(approve?'Зачислить':'Отклонить',()=>{
+   buttons.append(staffButton(approve?(r.sku?'Выдать':'Зачислить'):'Отклонить',()=>{
     const receipt=label.value
-    confirmStaff((approve?'Поступление '+r.rub+' ₽ проверено. Зачислить '+r.credits+' кр.':'Отклонить заявку')+' · '+r.name+' · '+r.id+'?',async()=>{
-     await rpc('review',{order:r.id,approve,rub:r.rub,credits:r.credits,receipt})
+    confirmStaff((approve?'Поступление '+r.rub+' ₽ проверено. Выдать '+product:'Отклонить заявку')+' · '+r.name+' · '+r.id+'?',async()=>{
+     await rpc('review',{order:r.id,approve,rub:r.rub,credits:r.credits,sku:r.sku,receipt})
      await loadOrders();staffNote('Заявка обработана')
     })
    }))
@@ -6311,6 +6354,21 @@ $('createRoom').onclick=async()=>{
  const studio=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,30),agents=[]
  let renderer,agent=true,choice=0,yaw,pitch,scale,size,drag,busy=false
  const current=()=>agent?skin:finishes[weapons.selectedIndex]
+ const wear=$('styleQuality')
+ const code=(i,q)=>(agent?'agent':'finish')+'-'+i+'-q'+q
+ const owned=(i,q)=>i===0||!!pilot?.inventory?.variants?.includes(code(i,q))
+ const unlocked=i=>owned(i,Number(wear.value))
+ const equipped=()=>agent?(pilot?.agentQuality??4):(pilot?.finishQuality?.[weapons.selectedIndex]??4)
+ const selected=()=>current()===choice&&(!choice||equipped()===Number(wear.value))
+ function access(){
+  const allowed=unlocked(choice)
+  $('equip34').disabled=!allowed||selected()||busy
+  $('equip34').textContent=!allowed?'Закрыто':selected()?'Выбрано':'Применить'
+  $('shop34').hidden=allowed||!pilot?.store
+  $('wardrobeMessage').textContent=allowed?(selected()?'Выбрано · ':'Сейчас · ')+label(current()):
+   !pilot||pilot.guest?'Предпросмотр. Для покупки нужен аккаунт Firebase.':pilot.store?'Доступно в магазине':'Предпросмотр. Магазин пока отключён.'
+ }
+ $('shop34').onclick=()=>copyShop(code(choice,Number(wear.value)))
  const label=i=>agent?skins[i]:gunFinishes[i].name
  const light=(color,power,x,y,z)=>{
   const l=new T.DirectionalLight(color,power);l.position.set(x,y,z);studio.add(l)
@@ -6334,20 +6392,24 @@ $('createRoom').onclick=async()=>{
   renderer.render(studio,lens)
  }
  function viewDefault(){yaw=agent?Math.PI-.42:Math.PI*.56;pitch=.12;scale=1;draw()}
- function select(i){
+ function select(i,keep=false){
+  const q=keep?Number(wear.value):i===current()?equipped():[4,3,2,1,0].find(v=>owned(i,v))??4
+  wear.replaceChildren(...qualityNames.map((name,j)=>new Option((owned(i,j)?'':'🔒 ')+name,j)))
+  wear.value=String(q);wear.hidden=i===0
   choice=i
   root.clear()
   if(agent){
-   if(!agents[i]){
-    const suit=trooper(0,i,-1,new T.Group())
+   const idx=i*5+q
+   if(!agents[idx]){
+    const suit=trooper(0,i,-1,new T.Group(),q)
     suit.footprint.visible=suit.guard.visible=suit.flare.visible=suit.gun.visible=false
     suit.arms.forEach(a=>a.rotation.x=.22)
     suit.root.position.y=-1.05
-    agents[i]=suit.root
+    agents[idx]=suit.root
    }
-   root.add(agents[i]);size=new T.Vector3(1.22,2.1,1)
+   root.add(agents[idx]);size=new T.Vector3(1.22,2.1,1)
   }else{
-   const model=gunModel(weapons.selectedIndex,i).clone()
+   const model=gunModel(weapons.selectedIndex,i,q).clone()
    model.visible=true
    const box=new T.Box3().setFromObject(model)
    model.position.sub(box.getCenter(new T.Vector3()))
@@ -6356,8 +6418,8 @@ $('createRoom').onclick=async()=>{
   }
   Array.from($('variants').children).forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
   $('previewName').textContent=label(i)
-  $('wardrobeMessage').textContent=(current()===i?'Выбрано · ':'Сейчас · ')+label(current())
-  $('equip34').disabled=current()===i||busy
+  Array.from($('variants').children).forEach((el,j)=>{el.lastChild.textContent=([0,1,2,3,4].some(v=>owned(j,v))?'':'🔒 ')+label(j)})
+  access()
   draw()
  }
  function tab(isAgent){
@@ -6370,17 +6432,18 @@ $('createRoom').onclick=async()=>{
    const b=document.createElement('button'),stripe=document.createElement('i')
    const color=n=>'#'+new T.Color(n).getHexString()
    stripe.style.background='linear-gradient(115deg,'+color(style.metal)+' 0 46%,'+color(style.ivory)+' 46% 70%,'+style.trim+' 70%)'
-   b.append(stripe,label(i));b.onclick=()=>select(i)
+   b.append(stripe,(unlocked(i)?'':'🔒 ')+label(i));b.onclick=()=>select(i)
    $('variants').append(b)
   })
   viewDefault();select(current())
  }
+ wear.onchange=()=>select(choice,true)
  $('equip34').onclick=async()=>{
-  if(busy)return
+  if(busy||!unlocked(choice))return
   const weapon=weapons.selectedIndex,index=choice,kind=agent?'agent':'weapon'
   busy=true;$('equip34').disabled=true
   try{
-   if(pilot)applyPilot(await rpc('style',{kind,weapon,index}))
+   if(pilot)applyPilot(await rpc('style',{kind,weapon,index,quality:Number(wear.value)}))
    else if(agent){setSkin(index);save('skin',skin)}
    else{finishes[weapon]=index;save('finishes',finishes)}
    if(host){
@@ -6389,7 +6452,7 @@ $('createRoom').onclick=async()=>{
    }else if(room&&!room.managed)sendFrame()
    $('wardrobeMessage').textContent='Сохранено · '+label(current())
   }catch(e){$('wardrobeMessage').textContent=e.message}
-  finally{busy=false;$('equip34').disabled=current()===choice}
+  finally{busy=false;access()}
  }
  const resize=n=>{scale=clamp(scale*n,.55,2.4);draw()}
  $('near34').onclick=()=>resize(1.2);$('far34').onclick=()=>resize(1/1.2)
@@ -6404,6 +6467,7 @@ $('createRoom').onclick=async()=>{
  canvas.onlostpointercapture=()=>drag=null
  new ResizeObserver(draw).observe(canvas)
  $('agents34').onclick=()=>tab(true);$('weapons34').onclick=weapons.onchange=()=>tab(false)
+ window.addEventListener('nadir:inventory',()=>{if(panel.open){const old=choice;tab(agent);select(old)}})
  $('skin').onclick=$('accountStyle').onclick=$('bagStyle').onclick=()=>{
   show('wardrobe');weapons.selectedIndex=me?.gun??0;tab(!$('bag').open)
  }
@@ -6559,16 +6623,16 @@ function makeXRPanel(parent){
  function showPreview(id,dt,spin){
   if(id!=='wardrobe'){if(preview)preview.visible=false;return}
   const name=$('previewName').textContent,agent=$('agents34').getAttribute('aria-pressed')==='true'
-  const i=$('model34').selectedIndex,key=name+i
+  const i=$('model34').selectedIndex,q=Number($('styleQuality').value),key=name+i+':'+q
   if(key!==previewKey){
    if(preview)anchor.remove(preview)
    preview=group(anchor,1.04,-.04,-1.39)
    if(agent){
-    const suit=trooper(0,skins.indexOf(name),-1,preview)
+    const suit=trooper(0,skins.indexOf(name),-1,preview,q)
     suit.gun.visible=suit.flare.visible=suit.guard.visible=suit.footprint.visible=false
     suit.root.position.y=-1.05;preview.rotation.y=Math.PI-.4;preview.scale.setScalar(.32)
    }else{
-    const gun=gunModel(i,gunFinishes.findIndex(s=>s.name===name)).clone()
+    const gun=gunModel(i,gunFinishes.findIndex(s=>s.name===name),q).clone()
     const bounds=new T.Box3().setFromObject(gun)
     gun.position.sub(bounds.getCenter(new T.Vector3()));gun.visible=true;preview.add(gun)
     preview.scale.setScalar(.52/Math.max(.4,bounds.getSize(new T.Vector3()).z));preview.rotation.y=1.75
@@ -6791,13 +6855,13 @@ const vr=(()=>{
   dropTime=-9999;bolt.position.z=-.086
  }
  function setGun(){
-  const key=me.gun+':'+me.finish
+  const key=me.gun+':'+me.finish+':'+me.fq
   if(weaponKey===key)return
   if(weaponKey.split(':')[0]!==String(me.gun))clearGun()
   weaponKey=key
   if(!weaponCache.has(key)){
    const model=new T.Group()
-   weapon(model,me.gun,validFinish(me.finish),true)
+   weapon(model,me.gun,validFinish(me.finish),true);applyWear(model,me.fq)
    weaponCache.set(key,model)
   }
   gunOffset.clear();gunOffset.add(weaponCache.get(key))

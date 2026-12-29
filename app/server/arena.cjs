@@ -45,7 +45,7 @@ class Arena{
  }
  spawn(peer){
   const u=this.db.find(peer.id),p=this.world.makePlayer(peer.ref,u.name,this.players,false,this.game.mode)
-  p.skin=u.skin;p.finishes=normalizeFinishes(u.finishes);p.badge=role(u);p.avatar=u.avatar;p.shield=Math.max(this.game.start,performance.now())+1450
+  p.skin=u.skin;p.agentQuality=u.agentQuality;p.finishQuality=u.finishQuality;p.finishes=normalizeFinishes(u.finishes);p.badge=role(u);p.avatar=u.avatar;p.shield=Math.max(this.game.start,performance.now())+1450
   peer.input=null;peer.player=p;this.players.push(p)
   if(this.game.phase==='battle')this.gear(peer,true)
  }
