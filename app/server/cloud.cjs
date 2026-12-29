@@ -18,7 +18,7 @@ function settings(env=process.env,initial=read()){
  cfg.firebase={apiKey:'',authDomain:'',projectId:'',appId:''}
  const auth=env.NADIR_AUTH||'guest'
  if(!['guest','firebase'].includes(auth))throw Error('NADIR_AUTH must be guest or firebase.')
- if(auth==='guest'&&(env.NADIR_TRANSFER_CARD||env.NADIR_TRANSFER_PHONE||env.NADIR_FIREBASE_WEB||env.NADIR_FIREBASE_PROJECT||env.GOOGLE_APPLICATION_CREDENTIALS)){
+ if(auth==='guest'&&(env.NADIR_TBANK_PASSWORD||env.NADIR_TBANK_TERMINAL||env.NADIR_TBANK_BEARER||env.NADIR_TBANK_MODE==='live'||env.NADIR_TRANSFER_CARD||env.NADIR_TRANSFER_PHONE||env.NADIR_FIREBASE_WEB||env.NADIR_FIREBASE_PROJECT||env.GOOGLE_APPLICATION_CREDENTIALS)){
   throw Error('Set NADIR_AUTH=firebase before connecting accounts or payments.')
  }
  if(auth==='firebase'){
@@ -89,7 +89,7 @@ async function cloud(env=process.env,options={}){
  edge.compressFrames=auth==='guest'&&env.NADIR_COMPRESS_FRAMES==='1'
  if(options.rotateAfter)edge.rotateAfter=options.rotateAfter
  const identity=auth==='guest'?{guestOnly:true}:await connect(cfg.firebase,{managed:true})
- const run=await launch(cfg,{identity,edge,quiet:options.quiet})
+ const run=await launch(cfg,{identity,edge,quiet:options.quiet,paymentEnv:env})
  edge.ready=true
  const stop=run.stop
  run.stop=async()=>{edge.ready=false;await stop()}

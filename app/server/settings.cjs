@@ -23,6 +23,7 @@ function validate(c){
  if(!c.firebase||typeof c.firebase!=='object'||Array.isArray(c.firebase))fail('нужна веб-конфигурация Firebase')
  if(['private_key','private_key_id','client_email','client_secret'].some(k=>k in c.firebase))fail('закрытый ключ нужно хранить вне проекта в %LOCALAPPDATA%\\Nadir\\firebase-admin.json')
  if(!c.shop||typeof c.shop.card!=='string')fail('проверь shop.card')
+ if(Object.keys(c.shop).some(k=>/gateway|tbank|terminal|password|bearer/i.test(k)))fail('платёжные ключи хранятся только в окружении сервера')
  return c
 }
 function read(){

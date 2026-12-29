@@ -32,6 +32,10 @@ async function launch(cfg=read(),options={}){
  const creds=options.identity||await connect(cfg.firebase)
  const allow=options.edge?.allow||(ip=>ip===local||creds.guestOnly&&n.listen==='0.0.0.0'&&(lan(ip)||n.extraClients.includes(ip)))
  const shop={...cfg.shop}
+ if(!creds.guestOnly){
+  const provider=require('./tbank.cjs').gateway(options.paymentEnv||process.env,n.publicUrl)
+  if(provider)shop.gateway=provider
+ }
  const privateFile=path.join(__dirname,'..','.private','shop.json')
  if(!creds.guestOnly&&!options.edge&&fs.existsSync(privateFile)){
   const privateShop=JSON.parse(fs.readFileSync(privateFile,'utf8').replace(/^\uFEFF/,''))
@@ -102,6 +106,7 @@ async function launch(cfg=read(),options={}){
   await bind(app.service,n.master,options.edge?.bind||n.listen)
   for(const s of cfg.servers)await app.startNode(s,n.listen)
   log('Мастер · TCP '+n.master+' · '+(creds.guestOnly?'гостевой режим':'Firebase'))
+  log('Магазин · '+(shop.gateway?'Оплата скинов через Т-Банк':app.shopEnabled?'Проверка переводов вручную':'Только просмотр'))
   if(!options.edge)log('Панель · '+owner)
   if(!options.edge)log('Сайт · http://127.0.0.1:'+n.master+'/topup')
   if(!options.edge)for(const u of urls)log('Играть · '+u+'/play/')

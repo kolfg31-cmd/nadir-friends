@@ -3,10 +3,12 @@ const fs=require('node:fs'),path=require('node:path')
 const {randomBytes}=require('node:crypto')
 const {listProducts,eligible,deliverProduct}=require('./products.cjs')
 const {requireThat,Denied,banned,ownerMail}=require('./accounts.cjs')
+const {skinOrders,skin}=require('./skin-orders.cjs')
+const {decode}=require('./tbank.cjs')
 const page=fs.readFileSync(path.join(__dirname,'topup.html'))
 const defaultPacks=[{credits:100,rub:99},{credits:550,rub:449},{credits:1200,rub:899}]
 const positive=n=>Number.isSafeInteger(n)&&n>=1&&n<=1000000
-function createShop(db,options,notify){
+function createShop(db,options,notify,push=()=>{}){
  const card=String(options.card||'').replace(/[ -]/g,'')
  const packages=options.packages??defaultPacks
  requireThat(Array.isArray(packages)&&packages.length>0&&packages.length<=9&&packages.every(p=>positive(p?.credits)&&positive(p?.rub)),'Проверь NADIR_PACKAGES')
@@ -14,7 +16,8 @@ function createShop(db,options,notify){
  const phone=String(options.phone||'').replace(/[ +()-]/g,'')
  requireThat(!phone||/^7[0-9]{10}$/.test(phone),'Проверь номер получателя')
  const items=listProducts(options.prices)
- const direct=!!(db.fire&&phone&&items.some(p=>p.rub))
+ const bank=options.gateway&&db.fire?skinOrders(db,options.gateway,items,push):null
+ const direct=!!(db.fire&&(phone||bank)&&items.some(p=>p.rub))
  const enabled=direct||!!(db.fire&&card)
  const passes=new Map()
  function issuePass(p){
@@ -38,16 +41,18 @@ function createShop(db,options,notify){
  if(enabled)recount().catch(e=>console.error('Topup count',e.code))
  const limits=new Map()
  function limit(req){
-  const addr=req.socket.remoteAddress,now=Date.now()
+  const ip=options.edge&&req.headers['x-forwarded-for']?.split(',').pop().trim()||req.socket.remoteAddress
+  const addr=(req.url.startsWith('/shop/recipient')||req.url.startsWith('/shop/checkout')?'checkout:':'shop:')+ip,now=Date.now()
   if(limits.size>2048)for(const [ip,b] of limits)if(b.until<=now)limits.delete(ip)
   const bucket=limits.get(addr)
   if(!bucket||bucket.until<=now)limits.set(addr,{until:now+60000,n:1})
-  else requireThat(++bucket.n<=90,'Слишком много запросов. Подожди минуту.')
+  else requireThat(++bucket.n<=(addr.startsWith('checkout:')?30:90),'Слишком много запросов. Подожди минуту.')
  }
  async function prepare(d){
   requireThat(enabled,'Владелец сервера ещё не подключил переводы.')
   const pack=direct?items.find(p=>p.id===d.pack&&p.rub):catalog.find(p=>p.id===d.pack)
   requireThat(pack,'Пакет изменился. Обнови страницу.')
+  if(direct)requireThat(phone&&!(bank&&skin(pack)),'Для этого товара нужна оплата на странице банка.')
   let buyer=null
   if(direct){
    const pass=passes.get(d.pass)
@@ -156,19 +161,35 @@ function createShop(db,options,notify){
     res.setHeader('Content-Type','text/html; charset=utf-8')
     return res.end(page)
    }
-   if(req.method==='GET'&&endpoint==='/shop/catalog')return json({enabled,direct:direct||!card,packages:direct||!card?items:catalog})
-   if(req.method!=='POST'||!['/shop/prepare','/shop/report','/shop/status'].includes(endpoint))return json({error:'Нет такого адреса'},404)
+   if(req.method==='GET'&&endpoint==='/shop/catalog')return json({enabled,direct:direct||!card,online:!!bank,manual:direct?!!phone:!!card,packages:direct||!card?items:catalog})
+   if(bank&&req.method==='POST'&&endpoint==='/shop/tbank/notify'){
+    try{
+     requireThat(req.headers['content-type']?.split(';')[0].trim().toLowerCase()==='application/json')
+     const buffers=[];let size=0
+     for await(const buf of req){size+=buf.length;requireThat(size<=32768);buffers.push(buf)}
+     const body=decode(Buffer.concat(buffers).toString('utf8'))
+     await bank.notify(body)
+     res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});return res.end('OK')
+    }catch(e){res.writeHead(e instanceof Denied||e instanceof SyntaxError?400:503);return res.end('ERROR')}
+   }
+   if(req.method!=='POST'||!['/shop/prepare','/shop/report','/shop/status','/shop/recipient','/shop/checkout','/shop/payment'].includes(endpoint))return json({error:'Нет такого адреса'},404)
    requireThat(req.headers['content-type']?.split(';')[0]==='application/json'&&(!req.headers['sec-fetch-site']||req.headers['sec-fetch-site']==='same-origin'),'Неверный формат запроса')
    limit(req)
    const chunks=[];let size=0
    for await(const buf of req){size+=buf.length;requireThat(size<2048,'Запрос слишком длинный');chunks.push(buf)}
    const data=JSON.parse(Buffer.concat(chunks).toString('utf8'))
    requireThat(data&&typeof data==='object'&&!Array.isArray(data),'Проверь запрос')
+   if(['/shop/recipient','/shop/checkout','/shop/payment'].includes(endpoint)){
+    requireThat(bank,'Онлайн-оплата временно недоступна.')
+    if(endpoint==='/shop/recipient')return json(await bank.recipient(data.player))
+    if(endpoint==='/shop/checkout')return json(await bank.checkout(data))
+    return json(await bank.status(data))
+   }
    return json(await (endpoint==='/shop/prepare'?prepare(data):lookup(data,endpoint==='/shop/report')))
   }catch(e){
    if(!res.headersSent)json({error:e instanceof Denied?e.message:'Не удалось обработать запрос. Попробуй ещё раз.'},e instanceof Denied||e instanceof SyntaxError?400:500)
   }
  }
- return {enabled,count,list,review,handle,issuePass}
+ return {enabled,count,list,review,handle,issuePass,close:()=>bank?.close()}
 }
 module.exports={createShop}

@@ -12,26 +12,47 @@ aside,#status{border:1px solid #304159;background:#101b2b;border-radius:15px;pad
 #status{max-width:570px;position:static}#pay>*{margin-bottom:13px}#details,#bank{white-space:pre-line;font-size:18px;color:white}#note{margin:16px 0;color:#ffcc90}#helper,aside p,#info{font-size:14px}#again{background:none}#card{font:bold 20px monospace}#helper{margin-bottom:15px}#helper:empty,[hidden]{display:none!important}
 @media(max-width:820px){header svg{right:-190px;opacity:.42}form{grid-template-columns:1fr;gap:15px}aside{position:static}#packs{grid-template-columns:repeat(2,minmax(0,1fr))}#packs button{padding:12px}#packs svg{height:55px}header p{max-width:75%}nav{height:60px}#tabs button{padding:8px 9px}}
 #grades{display:grid;gap:5px}#grades button{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;text-align:left;font-size:13px;font-weight:550;gap:8px}#grades b{white-space:nowrap}#grades button[aria-pressed=true]{border-left-width:4px;padding-left:7px}#grades button:hover{color:white}#grades small{font-size:11px;margin:0 0 3px}aside{gap:12px}#gradeNote{font-size:13px}
+#recipient{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid #335069;background:linear-gradient(115deg,#102b38,#0e1828);padding:16px 20px;margin:0 0 22px;border-radius:15px}
+#recipient input{width:205px;margin:0;letter-spacing:.04em}
+#recipient label{display:grid;gap:3px;flex-grow:1;font-size:17px;font-weight:650}
+#recipient small{font-size:11px;color:var(--a)}
+#recipient .primary{width:auto}#pilotName{font-weight:700;color:var(--a);overflow-wrap:anywhere}
+#verified,#bankForm{border-radius:10px;padding:12px;background:#172b3b;border:1px solid #335069}
+#verified{font-size:14px;color:#90f7db;overflow-wrap:anywhere}
+#bankForm{display:grid;gap:12px}#bankForm p{font-size:14px}
+#heading{font-size:25px}#note:not(:empty){border-radius:11px;background:#251d18;padding:12px 16px}
+#note:empty{margin:0}#recipient button{white-space:nowrap}#status{margin:0 auto}
+@media(max-width:640px){#recipient{display:grid;grid-template-columns:1fr auto;gap:10px;padding:14px}#recipient label,#pilotName{grid-column:1/-1}#recipient input{width:100%;font-size:16px;padding:10px 8px}#recipient button{font-size:14px;padding:12px}#recipient input::placeholder{font-size:13px}}
 </style></head>
 <body><main>
 <nav><svg viewBox="0 0 40 40" fill="currentColor"><path d="M1 7h8l11 18L31 7h8L20 39zM14 4h12l-6 11z"/></svg><strong>НАДИР</strong><a href="/play/">В игру ↗</a></nav>
 <header><div><small class="tag">Склад орбитальной базы</small><h1>Магазин</h1><p>Экипировка для себя и друзей</p></div>
 <svg viewBox="0 0 420 340" fill="none" aria-hidden="true"><defs><radialGradient id="a" cx=".2" cy=".2" r=".83"><stop stop-color="#f8c685"/><stop offset=".37" stop-color="#dc6655"/><stop offset=".67" stop-color="#8c3d53"/><stop offset="1" stop-color="#080e18"/></radialGradient></defs><g transform="rotate(-23 212 170)"><ellipse cx="212" cy="170" rx="211" ry="55" stroke="#fdad81"/><circle cx="212" cy="170" r="115" fill="url(#a)"/><path d="M1 170a211 55 0 0 0 422 0" stroke="#faa379" stroke-width="4"/><path d="M5 187a211 55 0 0 0 414 0" stroke="#ffe0bf"/><circle cx="56" cy="131" r="7" fill="#9aeadd"/></g></svg></header>
 <p id="helper"></p>
+<p id="note" role="status">Загружаем каталог…</p>
+<form id="recipient" hidden>
+<label for="gameNumber"><small>01 · Получатель</small><span id="idPrompt">Введи игровой ID</span></label>
+<input id="gameNumber" required inputmode="numeric" pattern="[1-9][0-9]{7}" maxlength="8" placeholder="8 цифр из профиля" autocomplete="off">
+<span id="pilotName" role="status" hidden></span><button class="primary" id="checkId">Проверить ID</button>
+</form>
 <form id="choose"><section><div id="tabs"></div><div id="packs"></div></section>
-<aside><small>Заказ</small><h2 id="selected"></h2><p id="description"></p><div id="grades" hidden></div><p id="gradeNote" hidden>Износ меняет только внешний вид.</p><label><span id="who">Игровой ID получателя</span><input id="uid" inputmode="numeric" pattern="[1-9][0-9]{7}" required maxlength="8" placeholder="8 цифр из профиля" autocomplete="off" spellcheck="false"></label><div id="total"></div><button id="prepare" class="primary" disabled>Оформить заказ</button><p>Перед переводом проверь ID, ник, товар и сумму. Выдача после проверки поступления владельцем.</p></aside></form>
+<aside><small>Заказ</small><p id="verified" hidden></p><h2 id="selected"></h2><p id="description"></p><div id="grades" hidden></div><p id="gradeNote" hidden>Износ меняет только внешний вид.</p><label id="legacy"><span id="who">Игровой ID получателя</span><input id="uid" inputmode="numeric" pattern="[1-9][0-9]{7}" required maxlength="8" placeholder="8 цифр из профиля" autocomplete="off" spellcheck="false"></label><div id="total"></div><button id="prepare" class="primary" disabled>Оформить заказ</button><p id="hint">Проверь ID, ник, товар и сумму до оплаты.</p></aside></form>
 <div id="status" hidden><small id="number"></small><h2 id="heading"></h2><p id="details"></p>
+<div id="bankForm" hidden>
+<p>Проверь ник, игровой ID и состояние скина. Платёж проходит на защищённой странице Т‑Банка. Скин появится в инвентаре после подтверждения банка.</p>
+<button type="button" class="primary" id="payBank">Перейти к оплате</button></div>
 <div id="pay" hidden><p id="bank"></p><input readonly id="card" aria-label="Реквизиты"><button type="button" id="copy">Скопировать номер</button>
 <p>Сверь получателя в своём банке. В комментарии к переводу укажи номер заказа, если это возможно. Не вводи на сайте данные карты, пароли или коды банка.</p>
 <button type="button" id="report" class="primary">Я оплатил</button></div>
 <p id="info"></p><button id="refresh" hidden>Обновить статус</button><button id="again">К товарам</button></div>
-<p id="note" role="status">Загружаем каталог…</p>
 </main><script>
 const el=id=>document.getElementById(id)
-const params=new URLSearchParams(location.hash.slice(1)),target=params.get('sku')
+const params=new URLSearchParams(location.hash.slice(1)),target=params.get('sku')||new URLSearchParams(location.search).get('sku')
 let access=params.get('pass'),order,pack,busy=false,items=[],direct=true,enabled=false
+let online=false,manual=false,recipient=null,intent=null,bankTicket=null
+let returning=new URLSearchParams(location.search).get('order')
 try{if(access)sessionStorage.setItem('nadirPass',access);else access=sessionStorage.getItem('nadirPass')}catch{}
-if(location.hash)history.replaceState(null,'',location.pathname)
+if(location.hash)history.replaceState(null,'',location.pathname+location.search)
 async function api(path,body){
  const res=await fetch('/shop/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'})
  const result=await res.json()
@@ -41,7 +62,7 @@ async function api(path,body){
 async function run(fn){
  if(busy)return
  busy=true;el('note').textContent=''
- try{await fn()}catch(e){el('note').textContent=e.message||'Нет подключения к серверу'}finally{busy=false}
+ try{await fn()}catch(e){el('note').textContent=e.message||'Нет подключения к серверу';el('note').scrollIntoView({block:'nearest'})}finally{busy=false}
 }
 const tabs={agent:'Агенты',finish:'Окраски',gun:'Оружие',case:'Кейсы',credits:'Кредиты'}
 const icons={
@@ -71,9 +92,10 @@ function tab(kind){
    grades.hidden=el('gradeNote').hidden=group.length===1
    const choose=variant=>{
     pack=variant
+    if(online&&!returning)history.replaceState(null,'',location.pathname+'?sku='+encodeURIComponent(variant.id))
     for(const node of grades.querySelectorAll('button'))node.setAttribute('aria-pressed',String(node.dataset.sku===variant.id))
     el('total').textContent='Итого  '+variant.rub+' ₽'
-    el('prepare').disabled=!enabled||!variant.rub||direct&&!access
+    updateCheckout()
    }
    if(group.length>1){
     const title=document.createElement('small');title.textContent='Степень износа';grades.append(title)
@@ -91,7 +113,79 @@ function tab(kind){
   if(el('packs').children.length===1||preferred)button.click()
  }
 }
+function isOnline(){return online&&['agent','finish'].includes(pack?.kind)}
+function updateCheckout(){
+ const auto=isOnline()
+ el('legacy').hidden=online;el('uid').disabled=online
+ el('verified').hidden=!online||!recipient
+ el('verified').textContent=recipient?recipient.name+' · ID '+recipient.gameId:''
+ el('prepare').textContent=auto?'Проверить заказ':'Оформить заказ'
+ el('prepare').disabled=!enabled||!pack?.rub||online&&!recipient||!auto&&(!manual||direct&&!access)
+ if(online)el('helper').textContent=recipient?'Выбери скин и его состояние. Перед оплатой проверь ник и игровой ID.':'Укажи ID, выбери скин и проверь получателя перед оплатой.'
+ el('hint').textContent=!enabled?'Заказы пока недоступны.':online&&!recipient?'Сначала проверь игровой ID вверху страницы.':
+  auto?'Свой скин или подарок другу. Оплата через Т‑Банк, автоматическая выдача по ID.':
+  !manual?'Для этого товара оплата пока недоступна.':direct&&!access?'Открой личную ссылку из профиля.':'Проверь сумму. Выдача после проверки перевода владельцем.'
+}
+function showRecipient(){
+ el('idPrompt').textContent=recipient?'Игрок найден':'Введи игровой ID'
+ el('gameNumber').hidden=!!recipient;el('gameNumber').disabled=!!recipient
+ el('pilotName').hidden=!recipient;el('pilotName').textContent=recipient?recipient.name+' · '+recipient.gameId:''
+ el('checkId').textContent=recipient?'Изменить':'Проверить ID'
+ el('checkId').className=recipient?'':'primary'
+ updateCheckout()
+}
+el('recipient').onsubmit=e=>{
+ e.preventDefault()
+ if(busy)return
+ if(recipient){recipient=null;intent=null;showRecipient();el('gameNumber').focus();return}
+ run(async()=>{
+  const player=el('gameNumber').value
+  const p=await api('recipient',{player})
+  if(el('gameNumber').value!==p.gameId)throw Error('Проверь номер ещё раз.')
+  recipient=p;showRecipient()
+ })
+}
+function savedTicket(key){
+ try{return localStorage.getItem('nadir.bank.'+key)}catch{return null}
+}
+function saveTicket(id,ticket){
+ try{
+  localStorage.setItem('nadir.bank.'+id,ticket)
+  localStorage.setItem('nadir.bank.last',id)
+ }catch{}
+}
+function showBank(r){
+ const before=order?.id
+ order={...r,bank:true}
+ if(r.id&&bankTicket)saveTicket(r.id,bankTicket)
+ if(r.id&&r.state==='awaiting'&&r.expires<Date.now())r.url=null
+ el('choose').hidden=true;el('recipient').hidden=true;el('pay').hidden=true;el('status').hidden=false
+ el('helper').textContent=''
+ el('number').textContent=r.id||'02 · Подтверждение'
+ const titles={ready:'Проверь заказ',creating:'Создаём платёж',awaiting:'Ожидаем оплату',credited:'Скин в инвентаре',refunded:'Платёж возвращён',partial:'Частичный возврат',cancelled:'Платёж не завершён',review:'Нужна проверка',unknown:'Проверяем платёж'}
+ const notes={ready:'Данные карты вводятся только на странице банка.',creating:'Подожди несколько секунд.',awaiting:'Статус обновится автоматически. Если уже оплатил, не плати повторно.',credited:'Открой инвентарь в игре и выбери полученное состояние скина.',cancelled:'Для новой попытки вернись к товарам и проверь ID.',review:'Сохрани номер заказа и свяжись с владельцем игры. Не плати повторно.',partial:'По вопросам о возврате сообщи владельцу номер заказа.',refunded:'Покупка отменена.',unknown:'Открой магазин в том же браузере, в котором начинал оплату. Выдача скина не требует открытой вкладки. Не плати повторно.'}
+ el('heading').textContent=titles[r.state]||titles.unknown
+ el('details').textContent=r.gameId?r.name+' · ID '+r.gameId+'\n'+r.title+' · '+r.rub+' ₽':''
+ el('info').textContent=r.delayed?'Банк пока не ответил. Проверим автоматически. Не плати повторно.':notes[r.state]
+ el('bankForm').hidden=!(r.state==='ready'||r.state==='awaiting'&&r.url&&!returning)
+ el('payBank').textContent='Оплатить '+r.rub+' ₽ в Т‑Банке'
+ el('refresh').hidden=!['creating','awaiting'].includes(r.state)
+ if(!before||r.state==='ready')el('status').scrollIntoView({block:'nearest'})
+}
+el('payBank').onclick=()=>run(async()=>{
+ if(!intent&&!order?.url)return
+ const btn=el('payBank');btn.disabled=true
+ try{
+  if(order.state==='ready'){
+   if(!intent.ticket)intent.ticket=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('')
+   bankTicket=intent.ticket
+   showBank(await api('checkout',intent))
+  }
+  if(order.state==='awaiting'&&order.url)location.assign(order.url)
+ }finally{btn.disabled=false}
+})
 function display(result){
+ el('bankForm').hidden=true;el('recipient').hidden=true
  order={ticket:order?.ticket,...result}
  const {state,id,credits,rub,ticket,phone,card,title}=order
  try{localStorage.setItem('nadirOrder',JSON.stringify({ticket,id}))}catch{}
@@ -106,21 +200,52 @@ function display(result){
  el('info').textContent=({draft:el('pay').hidden?'Реквизиты недоступны. Не переводи деньги.':'Кнопка «Я оплатил» отправляет заявку на проверку.',pending:'Дождись проверки. Не повторяй перевод. Сохрани номер заказа.',credited:title?'Проверь склад в профиле. Оружие доступно со следующего матча.':'Баланс пополнен.',rejected:'Свяжись с владельцем игры и сообщи номер заказа. Не повторяй перевод.'})[state]
 }
 el('copy').onclick=async()=>{el('card').select();try{await navigator.clipboard.writeText(el('card').value);el('copy').textContent='Скопировано'}catch{}}
-el('choose').onsubmit=e=>{e.preventDefault();if(!el('prepare').disabled)run(async()=>display(await api('prepare',{pack:pack.id,player:el('uid').value.trim(),pass:access})))}
+el('choose').onsubmit=e=>{
+ e.preventDefault()
+ if(el('prepare').disabled||busy)return
+ if(isOnline()){
+  intent={player:recipient.gameId,name:recipient.name,pack:pack.id,rub:pack.rub}
+  showBank({...recipient,state:'ready',title:pack.name+' · '+pack.grade,rub:pack.rub})
+ }else run(async()=>display(await api('prepare',{pack:pack.id,player:online?recipient.gameId:el('uid').value.trim(),pass:access})))
+}
 el('report').onclick=()=>run(async()=>display(await api('report',{ticket:order.ticket,ack:true})))
-el('again').onclick=()=>{if(busy)return;order=null;try{localStorage.removeItem('nadirOrder')}catch{}el('status').hidden=true;el('choose').hidden=false;el('card').value='';el('note').textContent=''}
-const refresh=()=>run(async()=>display(await api('status',{ticket:order.ticket})))
+el('again').onclick=()=>{
+ if(busy)return
+ if(order?.bank){
+  if(order.id&&savedTicket('last')===order.id)try{localStorage.removeItem('nadir.bank.last')}catch{}
+  returning=null
+  history.replaceState(null,'',location.pathname)
+ }else try{localStorage.removeItem('nadirOrder')}catch{}
+ order=null;intent=null;bankTicket=null
+ el('status').hidden=true;el('choose').hidden=false;el('recipient').hidden=!online;el('card').value='';el('note').textContent=''
+ if(online)showRecipient()
+}
+const refresh=()=>run(async()=>{
+ if(order.bank)showBank(await api('payment',{ticket:bankTicket}))
+ else display(await api('status',{ticket:order.ticket}))
+})
 el('refresh').onclick=refresh
-setInterval(()=>{if(!document.hidden&&order?.state==='pending')refresh()},30000)
+setInterval(()=>{if(!document.hidden&&['creating','awaiting','pending'].includes(order?.state))refresh()},12000)
 run(async()=>{
  const result=await api('catalog')
- enabled=result.enabled;direct=result.direct;items=result.packages
- el('helper').textContent=!enabled?'Витрина работает в режиме просмотра. Переводы отключены.':direct&&!access?'Для заказа открой личную ссылку из профиля игры.':''
+ enabled=result.enabled;direct=result.direct;items=result.packages;online=!!result.online;manual=!!result.manual
+ el('recipient').hidden=!online
+ el('helper').textContent=!enabled?'Витрина работает в режиме просмотра. Переводы отключены.':online?'Укажи ID, выбери скин и проверь получателя перед оплатой.':direct&&!access?'Для заказа открой личную ссылку из профиля игры.':''
  for(const [kind,title] of Object.entries(tabs)){
   if(!items.some(x=>(x.kind||'credits')===kind))continue
   const b=document.createElement('button');b.type='button';b.dataset.kind=kind;b.textContent=title;b.onclick=()=>tab(kind);el('tabs').append(b)
  }
- tab(items.find(p=>p.id===target)?.kind||items.find(p=>p.rub)?.kind||items[0].kind||'credits')
+ tab(items.find(p=>p.id===target)?.kind||(online?'finish':null)||items.find(p=>p.rub)?.kind||items[0].kind||'credits')
+ const latest=returning||savedTicket('last')
+ if(online&&latest&&/^NS-[a-f0-9]{24}$/.test(latest)){
+  bankTicket=savedTicket(latest)
+  if(bankTicket){
+   showBank({state:'awaiting',id:latest,delayed:true})
+   showBank(await api('payment',{ticket:bankTicket}))
+   return
+  }
+  if(returning){showBank({state:'unknown'});return}
+ }
  let old
  try{old=JSON.parse(localStorage.getItem('nadirOrder'))}catch{}
  if(old?.ticket){order=old;try{display(await api('status',{ticket:old.ticket}))}catch{order=null}}

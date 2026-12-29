@@ -31,12 +31,16 @@ function createService({firebase,fire,auth,verify,guestOnly=false,edges=[],shop=
   arena.node=node;node.games.add(arena);arenas.set(arena.code,arena)
  }
  function forget(arena){arena.node?.games.delete(arena);arenas.delete(arena.code)}
- const store=createShop(db,guestOnly?{}:shop,()=>{
+ const store=createShop(db,guestOnly?{}:{...shop,edge:!!edge},()=>{
   const count=store.count()
   for(const peer of online.values()){
    const p=db.find(peer.id)
    if(p?.admin||p?.developer)peer.send({type:'orders',count})
   }
+ },user=>{
+  const peer=online.get(user.id)
+  if(peer?.player)Object.assign(peer.player,{skin:user.skin,agentQuality:user.agentQuality,finishQuality:user.finishQuality,finishes:normalizeFinishes(user.finishes)})
+  peer?.pushProfile()
  })
  const queue=matchmaker((peers,mode,map)=>{
   requireThat(peers.every(v=>!v.closed&&v.ws.readyState===1&&!v.arena&&online.get(v.id)===v&&!banned(db.find(v.id))))
@@ -489,7 +493,7 @@ function createService({firebase,fire,auth,verify,guestOnly=false,edges=[],shop=
   await Promise.all([...hosts.keys()].map(stopNode))
   for(const peer of online.values())disconnect(peer,'Сервер остановлен')
   for(const ws of wsServer.clients)ws.terminate()
-  wsServer.close();await new Promise(r=>{service.close(r);service.closeAllConnections()});await db.close()
+  wsServer.close();await new Promise(r=>{service.close(r);service.closeAllConnections()});await store.close();await db.close()
  }
  return {service,stop,arenas,online,db,queue,hosts,startNode,stopNode,shopEnabled:store.enabled}
 }
