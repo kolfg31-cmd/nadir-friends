@@ -1,0 +1,64 @@
+name: Publish Nadir 4.2
+on:
+  push:
+    branches: ['release/4.2']
+    paths: ['.github/workflows/nadir-release-4.2.yml']
+
+permissions:
+  contents: write
+concurrency: nadir-release-v4.2
+
+jobs:
+  publish:
+    if: github.repository == 'kolfg31-cmd/nadir-friends'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      VERSION_COMMIT: 63a9296d847fae8c9e34031cd90b5caa4d237dde
+    steps:
+      - name: Fetch and verify the five versioned artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat >SHA256SUMS.txt <<'SUMS'
+          bb22122cb4c419ed891b1700359bd882915a15a58c0ba44da26d6fa76cbb46f9  Nadir-4.0-trailer.mp4
+          8d4fc7535b95461feb3f65d7ac27c2cc477db8ed3a1c7217f6ed564a3e3d221c  Nadir-4.2-source.zip
+          39d5208f53a3b4dd4079f119008bb7723a5c51df961649cf4e6f72a0adf6733c  Nadir-4.2-unsigned.ipa
+          687460bd29a5d32d24378a80b32e415c9800584290417ba766ffdf54891e10d3  Nadir-4.2.apk
+          a9d01edd34c3e0513066e3ab8406a5bcb12625d6ac27ea8dcc33007b7b5ee3e6  Nadir-4.2.exe
+          SUMS
+          for file in Nadir-4.0-trailer.mp4 Nadir-4.2-source.zip Nadir-4.2-unsigned.ipa Nadir-4.2.apk Nadir-4.2.exe; do
+            curl --fail --location --retry 3 --silent --show-error \
+              "https://raw.githubusercontent.com/kolfg31-cmd/nadir-friends/$VERSION_COMMIT/downloads/$file" --output "$file"
+          done
+          sha256sum --strict -c SHA256SUMS.txt
+          cat >notes.md <<'END_NOTES'
+          ## Надир 4.2 · Матчи с друзьями
+          
+          [Играть в браузере](https://nadir-arena-36-f71a.web.app/) · [Инструкция](https://github.com/kolfg31-cmd/nadir-friends/blob/63a9296d847fae8c9e34031cd90b5caa4d237dde/Nadir-4.2/GRAPHICS-4.2.md)
+          
+          - Заявки в друзья сохраняются в аккаунте. Для входа в комнату оба игрока должны обновиться, а ведущий должен разрешить вход друзьям.
+          - На старте доступны отдельные экраны выбора карт и режимов с кадрами из игры. В лобби можно добавить до 16 ботов сверх мест для игроков.
+          - Плавнее повороты ботов, тише шаги, быстрее перезарядка. Добавлены дымовая граната на Z, спуск между крышами на G и небольшой урон при падении.
+          - Нажмите Э для подсказок, P для настроек, I для инвентаря, V для микрофона, M для звука и Enter для чата. Разработчику доступна панель F8 в матчах Firebase.
+
+          ### Что скачать
+          
+          | Платформа | Файл |
+          | --- | --- |
+          | Windows x64 | `Nadir-4.2.exe` |
+          | Android 8 и новее | `Nadir-4.2.apk` |
+          | iPhone | Откройте игру в Safari. Для `Nadir-4.2-unsigned.ipa` нужны подпись и профиль Apple. |
+          
+          В архиве `Nadir-4.2-source.zip` находятся исходники этой версии. В комплект также входят 30-секундный трейлер 4.0 и контрольные суммы SHA-256.
+          END_NOTES
+      - name: Publish stable release with verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create v4.2 --repo kolfg31-cmd/nadir-friends \
+            --target "$VERSION_COMMIT" --title "Надир 4.2 · Матчи с друзьями" \
+            --notes-file notes.md --latest \
+            Nadir-4.0-trailer.mp4 Nadir-4.2-source.zip Nadir-4.2-unsigned.ipa Nadir-4.2.apk Nadir-4.2.exe SHA256SUMS.txt
