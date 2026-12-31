@@ -2,7 +2,19 @@
 
 **[Играть онлайн](https://nadir-arena-36-f71a.web.app/)** · [Скачать всё одним ZIP](https://github.com/kolfg31-cmd/nadir-friends/archive/refs/heads/release/4.1.zip) · [Исходники и инструкция](https://github.com/kolfg31-cmd/nadir-friends/tree/release/4.1)
 
-В [папке downloads](https://github.com/kolfg31-cmd/nadir-friends/tree/release/4.1/downloads) лежат EXE для Windows, APK для Android, неподписанный IPA для iPhone, архив исходников и 30-секундный трейлер. На iPhone можно сразу играть в Safari.
+## [Releases](https://github.com/kolfg31-cmd/nadir-friends/releases)
+
+**[Надир v4.1 · Управление игроками](https://github.com/kolfg31-cmd/nadir-friends/releases/tag/v4.1)**
+
+| Платформа | Скачать игру |
+| --- | --- |
+| Windows x64 | [Nadir-4.1.exe](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.1/Nadir-4.1.exe) |
+| Android 8 и новее | [Nadir-4.1.apk](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.1/Nadir-4.1.apk) |
+| iPhone | [Играть в Safari](https://nadir-arena-36-f71a.web.app/) · [IPA без подписи](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.1/Nadir-4.1-unsigned.ipa) |
+
+Для установки IPA нужны подпись и профиль Apple.
+
+[Трейлер 4.0](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.1/Nadir-4.0-trailer.mp4) · [Исходники 4.1](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.1/Nadir-4.1-source.zip) · [Контрольные суммы SHA-256](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.1/SHA256SUMS.txt)
 
 ---
 
