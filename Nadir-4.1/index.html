@@ -1,0 +1,654 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><title>НАДИР</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#071321;color:#f5f4e9;font:16px 'Segoe UI',Arial,sans-serif;user-select:none;overflow:hidden}
+[hidden]{display:none!important}canvas,#menu,#drop,#play{position:fixed;inset:0;width:100%;height:100%}canvas{touch-action:none}
+#menu{background:linear-gradient(90deg,#050e19f5,#06101fce 26%,transparent 73%),linear-gradient(0deg,#06111e90,transparent 35%);padding:5vh 6vw}
+h1,h2,p{margin:0}h1{font:bold italic clamp(54px,11vh,118px)/1 Arial;letter-spacing:-.07em;margin-bottom:3vh}h2{font-size:23px}small,.tag{font-weight:bold;font-size:12px;letter-spacing:2px;color:#7ceae7;text-transform:uppercase}
+#panel{width:min(380px,46vw);position:absolute;top:50%;transform:translateY(-50%);max-height:94%;overflow:auto;scrollbar-width:none;display:grid;gap:11px}
+button,input,select{font:inherit;color:inherit;background:#132638eb;border:1px solid #9ed5e342;border-radius:7px;min-width:0;padding:12px 15px;outline-offset:1px}
+button{cursor:pointer;font-weight:650;transition:background .15s}button:hover,button:focus-visible{background:#23435b}button:active{transform:translateY(1px)}button:disabled{opacity:.5}
+.prime{background:#ff6536;color:#111927;border-color:#ff8c56;text-transform:uppercase;font-weight:900;letter-spacing:1px}.prime:hover{background:#ff8557}
+.row{display:flex;align-items:center;gap:8px}.row>*{flex:1}
+#profile{cursor:pointer;background:#0d1b29aa;padding:8px 11px;border-radius:8px;display:flex;align-items:center;gap:13px;font-size:18px;font-weight:bold}
+#profile img{width:46px;height:46px;border-radius:7px}
+#profile span{flex:1;overflow:hidden;text-overflow:ellipsis;text-align:left;white-space:nowrap}
+#badge{position:absolute;bottom:6%;right:5%;text-align:right;font-size:13px;letter-spacing:2px}
+dialog{background:#0b1928f9;color:inherit;border:1px solid #648293;border-radius:14px;width:min(470px,94vw);padding:21px;max-height:93vh;overscroll-behavior:contain}
+dialog::backdrop{background:#030912ab}dialog>.stack,.stack{display:grid;gap:11px}dialog input,details input{width:100%;user-select:text}dialog input[type=checkbox]{width:auto;accent-color:#ff6536}
+summary{cursor:pointer;color:#88dedf}p,details,label{color:#c3d6e0;line-height:1.42;font-size:14px}
+#play{pointer-events:none;padding:15px}#play button,#play .touch{pointer-events:auto;touch-action:none}
+#score,#codebar,#tools,#vitals,#ammo,#feed,#cross,#hurt,#board,#dropText,#notice,#end,#respawn{position:absolute}
+#tools{right:2%;top:3%;display:flex;gap:5px}#tools button,#codebar{font-size:13px;padding:9px}
+#score{left:50%;transform:translateX(-50%);top:3%;text-align:center;background:#08121dd1;border-bottom:3px solid #ff6a44;padding:7px 20px;font-weight:bold}
+#vitals,#ammo{bottom:5%;background:#0a1c2ad6;padding:10px 19px;font-size:23px;font-weight:800;border-left:4px solid #63f4eb}
+#vitals{left:3%}#ammo{right:3%;border-color:#ff6536}
+#codebar{left:2%;top:3%;letter-spacing:1px}
+#feed{top:14%;left:2%;max-width:36%;text-shadow:1px 2px 3px #000;white-space:pre-line;font-size:14px;overflow-wrap:anywhere}
+#cross{top:50%;left:50%;transform:translate(-50%,-50%);font:bold 26px monospace;text-shadow:0 1px 4px black}
+#confirmHit{position:absolute;pointer-events:none;top:50%;left:50%;color:white;filter:drop-shadow(0 1px 2px #0a101c);z-index:5}
+#confirmHit.hot{color:#ff313d}#confirmHit svg{position:absolute;left:-20px;top:-20px;width:40px;height:40px}
+#damageNumber{position:absolute;left:23px;top:-34px;font:800 17px/1 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+#soundPage .choices{grid-template-columns:1fr;margin:18px auto 26px;gap:14px;max-width:570px}
+#playerDirectory{width:min(640px,95vw)}#playerDirectory .stack{grid-template-columns:minmax(0,1fr)}
+#playerDirectory .row{flex-wrap:wrap}#nameFilter{flex:2;min-width:120px}#searchScope{flex:1}
+#rosterRows{max-height:42vh;overflow:auto;scrollbar-color:#456775 #0c1928}
+#rosterRows article{display:flex;align-items:center;gap:7px;flex-wrap:wrap;border-bottom:1px solid #264052;padding:9px 0}
+#rosterRows article>div{flex:1;min-width:110px;overflow-wrap:anywhere}
+#rosterRows small{display:block;color:#9bb8c9;font-size:12px}
+#rosterRows button{padding:9px 11px;font-size:13px}
+#rosterRows button.danger,#penaltyAccept.danger{background:#56212b;color:#ffb5b6}
+#staff:has(#management:not([hidden])),#playerDirectory{width:min(94vw,800px)}
+#staff .stack,#management,#rosterContent{min-width:0;grid-template-columns:minmax(0,1fr)}
+#rosterContent .row{flex-wrap:wrap}
+#rosterRows article>div{min-width:min(217px,100%);line-height:1.55}
+#rosterRows article>.rosterActions{display:flex;flex-wrap:wrap;gap:6px;flex:0 1 auto;min-width:0}
+#rosterRows small{letter-spacing:normal;text-transform:none;user-select:text}
+#rosterRows small.connected,#rosterStatus{color:#7ee9d5}
+#rosterRows small.connected::before{content:'';display:inline-block;width:7px;height:7px;margin:0 6px 1px 0;border-radius:50%;background:#61e5b7}
+#rosterRows article>img{width:38px;height:38px;flex-shrink:0;border-radius:12px}
+#rosterRows article>div:first-of-type{font-weight:700}
+#rosterRows article small{font-weight:500;line-height:1.55}
+#rosterRows article{padding:10px 6px;gap:10px}
+#rosterRows article:hover{background:#12283b}
+#rosterRows .rosterActions{margin-left:auto}
+@media(max-width:580px){#rosterRows article>img{display:none}}
+#rosterRows small.restricted{color:#ffb0ac}
+#rosterRows button[data-op=role],#rosterRows button[data-op=unban]{background:#123d47;color:#91f5e8;border:1px solid #296d78}
+#penaltyWho{display:block;overflow-wrap:anywhere;margin-bottom:8px}
+#penaltyDuration{margin:0 0 12px}
+#rosterContent:has(#reviewPenalty:not([hidden])) #rosterRows{max-height:23vh}
+@media(max-width:580px){#rosterRows article>div:first-child{flex-basis:100%}#rosterRows button{padding:9px;font-size:12px}#rosterContent .row>*{min-width:min(110px,100%)}}
+#reviewPenalty{padding:12px;background:#1f303f;border-radius:12px}#penaltyWhy{width:100%;margin:12px 0}
+#soundPage input{width:100%;accent-color:#5bfbe5}
+@media(max-width:410px){#settings .tabs button{padding-inline:4px;font-size:12px}#settings .tabs{gap:2px}}
+#hurt{inset:0;box-shadow:inset 0 0 95px 20px red;opacity:0}
+#respawn{top:42%;left:50%;transform:translateX(-50%);font-size:22px;text-shadow:0 2px 4px black}
+#board,#end{left:50%;top:50%;transform:translate(-50%,-50%);background:#091724ed;padding:20px;border-radius:12px;min-width:290px}
+#board{max-height:65vh;overflow:auto;pointer-events:auto}#end{text-align:center}
+#notice{position:fixed;z-index:20;bottom:12%;left:50%;transform:translateX(-50%);background:#081629ef;border:1px solid #43b7b9;border-radius:8px;padding:11px 16px;pointer-events:none;max-width:90vw}
+#drop{background:linear-gradient(#050913 7%,transparent 7%,transparent 72%,#060814ed 93%,#050913 93%);pointer-events:auto;text-align:center}
+#dropText{bottom:12%;width:100%;font-size:24px;letter-spacing:5px;font-weight:900;text-shadow:0 2px 5px #000}#skip{position:absolute;right:4%;top:10%}
+.touch{position:absolute}#pad{bottom:14%;left:7%;width:clamp(88px,24vh,162px);aspect-ratio:1;border:2px solid #fff7;border-radius:50%;background:#11253650}
+#stick{position:absolute;inset:29%;background:#bef7ffb0;border-radius:50%}#fire{right:6%;bottom:18%;background:#ee5a34ce;border:2px solid #ffc8ab;width:clamp(70px,19vh,124px);aspect-ratio:1;border-radius:50%}
+#swap{right:20%;bottom:14%}#load{right:5%;bottom:44%}#dash{left:23%;bottom:22%}
+#history,#roster,#contacts{white-space:pre-line;overflow-wrap:anywhere;max-height:36vh;overflow:auto;user-select:text;line-height:1.6}#history{min-height:110px}
+.live{background:#b83739!important}#invite,#roomCode{font:bold 20px monospace;color:#85e6ed;user-select:text;word-break:break-all;text-align:center}
+#roomCode{font-size:23px}#room{margin-right:5vw}#authMsg,#friendMsg{color:#ffd096;overflow-wrap:anywhere}
+@media(max-height:600px){body{font-size:13px}#panel{gap:6px;left:max(5%,env(safe-area-inset-left));width:min(345px,47vw)}h1{font-size:13vh;margin-bottom:1vh}button,input,select{padding:8px 10px}#profile img{width:29px;height:29px}#profile{padding:4px;font-size:15px}#tools button,#codebar{font-size:11px;padding:7px}#score{font-size:12px;padding:6px}#vitals,#ammo{font-size:14px;padding:4px 10px;bottom:3%}#feed{font-size:11px}#board{top:55%}#badge{font-size:10px}dialog{padding:12px}#room{margin-right:auto}#roster{max-height:20vh}}
+#radar{position:absolute;inset:auto;top:calc(3% + 45px);left:2%;width:clamp(78px,17vh,164px);height:auto;aspect-ratio:1;border-radius:50%;border:1px solid #7ceae782;background:#05121cbd}
+#feed{left:calc(3% + clamp(78px,17vh,164px));top:calc(3% + 46px);max-width:28vw}
+#bagBtn{left:calc(2% + 66px);top:3%;position:absolute;font-size:13px;padding:9px}
+#pickup,#cool{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+#pickup{bottom:25%;max-width:51%;overflow:hidden;text-overflow:ellipsis;border:1px solid #7ceae7;background:#091c28ed;color:#b5ffff;box-shadow:0 6px 20px #0005}
+#cool{bottom:5%;font:bold 12px Arial;letter-spacing:1px;background:#031020b8;border-radius:6px 6px 0 0;text-shadow:1px 1px 4px #000;border-bottom:3px solid #78fff2;padding:6px 12px}
+#bag{width:min(720px,94vw)}#bag .row{justify-content:space-between}#bag h2{flex:3}
+#equipment,#goods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#bag button{text-align:left;padding:9px 11px}#bag button[data-close]{text-align:center}
+#bag button span,#bag button small{display:block;font-size:12px;letter-spacing:0;text-transform:none;color:#b5ced3;font-weight:400;margin-top:3px}
+#bag button.selected{background:#23435b;outline:1px solid #86e8ec}
+#badge{display:grid;gap:7px;justify-items:end}#skin{font-size:14px;color:#a8fffa}
+#pad{outline:2px dashed #7ceae766;outline-offset:4px}#pad.lit,#aim.lit{background:#26989d94;border-color:#76fff8}
+#touches{--shot:clamp(62px,18vh,124px);--edge:max(4%,env(safe-area-inset-right))}
+#touches button{font-size:clamp(12px,2.1vh,16px);min-height:40px;padding:9px}
+#fire{right:var(--edge);bottom:17%;width:var(--shot)}
+#dash{left:auto;right:calc(var(--edge) + var(--shot) + 10px);bottom:16%;width:clamp(64px,15vh,94px);aspect-ratio:1;border-radius:50%;border:2px solid #81faf6;background:#125568be}
+#load,#swap,#jump,#aim{width:clamp(66px,15vh,94px)}
+#load,#aim{right:var(--edge)}
+#swap,#jump{right:calc(var(--edge) + var(--shot) + 10px)}
+#load,#jump{bottom:calc(17% + var(--shot) + 10px)}
+#aim,#swap{bottom:calc(17% + var(--shot) + 69px)}
+#touches #jump{min-height:50px;padding:8px 4px;background:#1a435fd9;border:2px solid #a6e2ff;border-radius:20px}
+#touches #jump.air{background:#386076a6;opacity:.62}
+#presetInfo{color:#8bf2ec;font-variant-numeric:tabular-nums}
+#notice{font-size:14px;max-width:52vw;text-align:center}#board{white-space:pre-line}
+@media(max-height:600px),(max-width:960px){#bagBtn{font-size:11px;left:calc(2% + 51px);padding:7px}#radar{top:calc(3% + 34px)}#cool{font-size:10px;bottom:3%;padding:4px}#pickup{font-size:12px;bottom:25%;max-width:39vw}#notice{font-size:12px;bottom:11%;padding:6px}#bag button{padding:6px 8px}#bag .stack{gap:7px}#bag h2{font-size:18px}#bag button small,#bag button span{font-size:10px}#badge{right:3%}#skin{font-size:12px}#tools button{padding:7px 5px;font-size:11px}}
+@media(max-width:720px){#score{left:43%;font-size:10px}#tools{max-width:40vw;flex-wrap:wrap;justify-content:end}#tools button{font-size:10px;padding:6px 4px}#cool{display:none}#ammo,#vitals{font-size:12px;padding:5px}#equipment,#goods{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#modeField{display:flex;align-items:center;gap:12px;padding:0 12px;border:1px solid #6be4ed70;border-radius:8px;background:#102739ed}
+#modeField small{font-size:11px}#mode{flex:1;background:#102739;color:#fff;font-weight:700;border:0;padding:11px 2px}
+#panel #status:empty{display:none}#modeInfo{letter-spacing:1px}
+#roomInfo{color:#7ceae7}#roomMode{width:100%}#roster{line-height:1.4}
+#score{width:max-content;max-width:40vw;min-width:180px;padding:6px 15px;line-height:1.27;border-bottom-width:2px;border-radius:5px 5px 0 0;background:#061221e8}
+#scoreMain,#scoreDetail,#tierInfo{display:block;overflow-wrap:anywhere}
+#scoreDetail{font-weight:600;color:#c1d9e8;font-size:.88em}
+#tierInfo{font-size:.87em;color:#8effea;margin-top:2px}
+#score.team{border-color:var(--side)}#score.team #scoreDetail{color:var(--side)}
+#score.race{border-color:#ffc866}
+#tierTrack{height:5px;border-radius:3px;overflow:hidden;margin-top:5px;background:#537286}
+#tierTrack i{display:block;height:100%;background:#ffbf62;transition:width .25s}
+#board{font-size:15px;line-height:1.45;max-height:76vh}
+@media(max-height:600px){#mode{padding:7px 0}#modeField{gap:7px;padding:0 8px}#modeField small{font-size:10px}#score{font-size:12px;min-width:134px;padding:5px 8px}#board{font-size:12px;padding:12px}#room h2{font-size:18px}}
+@media(max-width:980px){#score{left:46%;max-width:33vw}#tools{max-width:33vw;justify-content:end;flex-wrap:wrap}}
+@media(max-width:720px){#score{left:45%;max-width:35vw;min-width:0;font-size:10px;padding:4px 5px}#tools{max-width:34vw}}
+@media(max-height:380px){#panel{gap:4px}#panel h1{font-size:10vh;margin:0}#panel .tag{font-size:10px}#panel button,#panel input,#mode{padding-top:6px;padding-bottom:6px}}
+#board.split,#roster.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow-wrap:anywhere;white-space:normal}
+#board.split{width:min(610px,83vw)}#roster.split{max-height:40vh}
+.split section{padding:7px 8px;border-top:2px solid var(--squad);background:#102738cd;border-radius:4px}
+.split strong{display:block;color:var(--squad);margin-bottom:5px}
+.split section div{padding:2px 0}
+@media(max-height:600px){#roster.split{font-size:12px;max-height:48vh}#room .stack{gap:7px}.split section{padding:4px 6px}.split section div{padding:1px 0}}
+:root{--leftInset:env(safe-area-inset-left,0px);--rightInset:env(safe-area-inset-right,0px)}
+#scope{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+#play #touches .gameKey{padding:0;min-height:0;border-radius:50%}
+#play #radar{top:calc(2.1vh + clamp(31px,min(9.7vh,5.8vw),49px) * 1.1 + 5px)}
+#editor #editDock.lower{top:80%}
+@media(max-width:980px){#cool{font-size:10px}}
+#lens{display:block;width:93vmin;height:93vmin;border-radius:50%;border:5px solid #060a0e;box-shadow:0 0 0 3px #283641,0 0 0 11px #10181f,0 0 0 150vmax #010407fa,inset 0 0 8vmin 2vmin #00111ddb;background:linear-gradient(125deg,#69d4ec1a,transparent 45%,#ffb25a0f)}
+#scope.hit #dot{fill:white;stroke:red;stroke-width:3}
+#reticle{position:absolute;left:50%;top:50%;width:clamp(54px,12vmin,155px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;color:#ff3a22;filter:drop-shadow(0 0 1px #380300) drop-shadow(0 0 2px #ff371ca8)}
+#reticle svg{display:block;width:100%;height:100%;overflow:visible}
+#reticle path,#reticle circle{display:none}
+#reticle[data-mark="ring"] .ring,#reticle[data-mark="spread"] .spread,#reticle[data-mark="chevron"] .chevron,#reticle:not([data-mark=""]) circle,#reticle.hit .confirm{display:block}
+#play .gameKey,#tools .gameKey,#editor .gameKey{position:absolute;padding:0;min-height:0;aspect-ratio:1;border:1.6px solid #c0e8fb9e;border-radius:50%;background:#102539b8;touch-action:none;display:grid;place-items:center;color:#fff;box-shadow:inset 0 1px 5px #8acbe22b,0 2px 6px #0003;clip-path:circle(50%);transform:none}
+#play .gameKey svg,#tools .gameKey svg,#editor .gameKey svg{display:block;width:67%;height:67%;pointer-events:none;filter:drop-shadow(0 1px 1px #0007)}
+#tools{position:fixed;inset:0;display:block;max-width:none;pointer-events:none}
+#tools button{pointer-events:auto}
+#play #touches .gameKey[data-key="fire"],#editor [data-key="fire"]{background:#d64f2cc9;border:2px solid #ffd1b6}
+#play #touches [data-key="dash"],#editor [data-key="dash"]{border:2px solid #78f4f2;background:#125265bc}
+#play #touches [data-key="jump"],#editor [data-key="jump"]{border:2px solid #a4dffc;background:#1a435fc7}
+#play .gameKey.lit,#play .gameKey.ready,#tools .gameKey.live{background:#147b85dc;border-color:#94fff6;color:#bcfffb}
+#play .gameKey.air,#play .gameKey.charging{opacity:.42}
+#play .gameKey:active,#tools .gameKey:active{background:#3e7787e0}
+.gameKey .alt,.gameKey.blade .normal,.gameKey.muted .normal,.gameKey.live .normal{display:none!important}
+.gameKey.blade .alt,.gameKey.muted .alt,.gameKey.live .alt{display:block!important}
+#play #pad,#editor [data-key="pad"]{background:#11253658;border:2px solid #aff6ff8c}
+#play #pad.lit{background:#3ee6e949}
+#lootName{position:fixed;top:59%;left:50%;transform:translateX(-50%);background:#071726c9;border-radius:9px;padding:4px 10px;font-weight:bold;font-size:clamp(11px,2vh,16px)}
+#editor{position:fixed;inset:0;width:100vw;height:100dvh;max-height:none;max-width:none;border:none;padding:0;margin:0;overflow:hidden;border-radius:0;background:linear-gradient(#041527c9,#0b2433ea),repeating-linear-gradient(90deg,transparent 0 39px,#69cbda33 39px 40px),repeating-linear-gradient(transparent 0 39px,#69cbda33 39px 40px)}
+#editor::backdrop{background:#061322f5}
+#editStage{position:absolute;inset:0;touch-action:none}
+#editor .gameKey{cursor:grab;pointer-events:auto}
+#editor .moving{z-index:5;cursor:grabbing;border-color:#fff;background:#027d82de}
+#editDock{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%);text-align:center;max-width:42%;background:#061321ed;border:1px solid #7396a9;border-radius:12px;padding:10px;display:grid;gap:8px;z-index:2}
+#editor.dragging #editDock{opacity:.14;pointer-events:none}
+#editDock button{padding:9px;font-size:13px}#editDock .row{gap:4px}
+#editPrompt{color:#92f4ec;font-weight:600}#editDock button.prime{letter-spacing:0}
+#settings{width:min(94vw,730px);padding:0 20px 17px;background:#0b1928fa;scrollbar-width:thin;scrollbar-color:#415974 #0b1928}
+.tabs{position:sticky;top:0;background:#0b1928;z-index:4;display:flex;align-items:center;gap:6px;border-bottom:1px solid #425569;padding:14px 0 11px}
+.tabs button{padding:9px 16px}
+.tabs button:not(.prime){border:1px solid transparent;background:none;color:#a6bad1}
+.tabs button[aria-pressed=true]{color:#87fff3;background:#163644;border-color:#487475}
+.tabs .prime{margin-left:auto}
+.readout{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;font-weight:650;gap:9px;margin:14px 0}
+#screenRow{display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:#f5f4e9}
+#screenRow kbd{font:600 11px 'Segoe UI',sans-serif;color:#9eebe8;border:1px solid #47717d;border-radius:4px;padding:1px 5px}
+#screenRow input{margin:0}
+#fps{white-space:nowrap;color:#f9c87a;font-variant-numeric:tabular-nums}
+.choices,#controlPage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 22px}
+.choices label,#controlPage label{font-size:14px;color:#c5d6e8;font-weight:500;align-self:center}
+.choices select{font-size:15px;color:#fff;display:block;width:100%;margin-top:5px;padding:8px 11px;background:#152b40}
+.slider output{float:right;color:#86f6f0;font-weight:700}
+#settings input{accent-color:#69f5e8;cursor:pointer}
+#settings input[type=range]{display:block;padding:0;margin:6px 0 0;width:100%;height:20px;touch-action:pan-y}
+.choices .switch{display:flex;align-items:center;justify-content:space-between;background:#102338;padding:9px 12px;border-radius:7px;cursor:pointer;min-height:44px}
+.switch input{appearance:none;display:block;position:relative;width:38px;min-width:38px;height:22px;border-radius:15px;padding:0;margin:0 0 0 5px;background:#354b65;border:0}
+.switch input:before{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;background:white;border-radius:50%}
+.switch input:checked{background:#41d5c6}.switch input:checked:before{left:19px;background:#08383f}
+#graphicPage .groupName{grid-column:1/-1;color:#92bccc;text-transform:uppercase;letter-spacing:1.9px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:12px;padding-top:5px}
+#graphicPage .groupName:after{content:"";height:1px;flex:1;background:#315066}
+#graphicPage label:has(input:disabled),#graphicPage label:has(select:disabled){opacity:.52}
+#graphicPage #eco{grid-column:1/-1;padding:13px 15px;border:1px solid #335569;background:#102839;gap:18px}
+#graphicPage #eco:has(:checked){background:#13393a;border-color:#5bdccc}
+#graphicPage #eco b{display:block;color:#a8ffed;font-size:15px;margin-bottom:4px}
+#graphicPage #eco span{color:#bacbd6;font-size:12px;line-height:1.35}
+#graphicPage .switch input{accent-color:#69e9d8;flex:none;width:19px;height:19px}
+#graphicPage select{max-width:100%}
+#settings .hint{font-size:12px;color:#adc2d7;margin-top:13px;line-height:1.45}
+#controlPage{margin-top:18px}#settings #editLayout{grid-column:1/-1;color:#83f5eb}
+#controlPage p{font-size:13px;color:#b1c8da;line-height:1.5}
+#score.control,#score.flag{border-color:var(--side)}
+#score.control #scoreDetail,#score.flag #scoreDetail{color:var(--side)}
+@media(max-height:600px){#settings{padding:0 14px 10px}.tabs{padding:6px 0}.tabs button,.choices select{padding:6px 9px;font-size:13px}.choices,#controlPage{gap:7px 16px}.choices label,#controlPage label{font-size:12px}.readout{margin:8px 0;font-size:12px}.choices .switch{min-height:32px;padding:5px 8px}#eco{padding:5px}}
+@media(max-width:550px){.choices,#controlPage{grid-template-columns:1fr}#settings{padding:0 12px 12px}.tabs button{padding:7px 8px;font-size:13px}.readout{font-size:12px}}
+#bag .row:first-child{position:sticky;top:0;background:#0b1928;z-index:2}
+@media(max-width:720px){#editDock{padding:5px;width:41%;max-width:41%;gap:3px}#editDock button{font-size:10px;padding:7px 2px;text-transform:none}#editPrompt{font-size:11px}}
+.console{width:min(94vw,640px);padding:18px 22px;background:#0b1928fa;scrollbar-width:thin}
+.console .bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.console button,.console select,.console input{padding:10px 12px;font-size:14px}
+.console .switch input{padding:0}
+.console .row input[type=text],.console .row input:not([type]),.console .row input[type=url]{flex:2}
+.console p{font-size:13px;line-height:1.45;color:#afc7dc;overflow-wrap:anywhere;white-space:pre-line}
+.console p:empty,.console .row:has(>button[hidden]+button[hidden]):not(:has(input)){display:none}
+.console details{border:1px solid #264155;border-radius:8px;padding:12px}
+.console summary{cursor:pointer;color:#a6eee9;font-weight:600}
+.console details[open] summary{margin-bottom:10px}
+.passport{display:flex;align-items:center;gap:15px;background:linear-gradient(112deg,#18334b,#102335);padding:13px;border-radius:12px;border:1px solid #305067}
+.passport>div{min-width:0}.passport strong{font-size:21px;overflow-wrap:anywhere}
+#pilotPhoto{width:76px;height:76px;border-radius:14px}
+#copyId{font:12px monospace;user-select:text;padding:4px 6px;max-width:100%;overflow-wrap:anywhere;color:#b9dbe9}
+#rank,.rank{color:#ffd184;font-weight:700;font-size:12px;display:inline-block;padding:3px 7px;background:#543719;border:1px solid #a36929;border-radius:6px;line-height:1.3}
+.rank.admin{color:#75edee;background:#173b43;border-color:#308c96}
+.records{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.records div{display:grid;text-align:center;padding:9px 2px;background:#102839;border-radius:8px;color:#b2cfe3;font-size:12px}.records b{font-size:22px;color:#7df5e9;font-variant-numeric:tabular-nums}
+#faces{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+#faces button{padding:2px;border:2px solid transparent}#faces button[aria-pressed=true]{border-color:#7cf4e4}
+#faces img{width:100%;display:block;border-radius:5px}
+#staffNotice,#authMsg,#labNotice,.console .amber{color:#ffcb83}
+.console .danger{background:#622d32;color:#ffcfc3}
+#staffTabs{display:flex;gap:6px}#staffTabs button{flex:1}
+#staffTabs button[aria-pressed=true]{background:#16424c;color:#9afff6;border-color:#4bcabf}
+#foundInfo,#serverList .serverCard,#confirmAction{padding:12px;border-radius:8px;background:#11263b}
+#serverList .row{flex-wrap:wrap;margin-top:8px}#serverList .row button{min-width:92px}
+#pilotList button{text-align:left;overflow-wrap:anywhere}
+#confirmAction{position:sticky;bottom:0;background:#1f2937;border:1px solid #804c40}
+#askAction{margin-bottom:10px}
+#foundName{font-size:18px}
+.console input[type=number]{width:100%;min-width:0}
+.console .fields>*{min-width:0}
+#staff[aria-busy=true] :is(button,input,select):not([data-close]){pointer-events:none;opacity:.65}
+#roster:has(.rank){max-height:clamp(90px,31vh,240px)}
+#roster .rank{vertical-align:middle;white-space:nowrap;font-size:11px;padding:1px 5px}
+#staffTabs{background:#0b1928}
+@media(max-height:400px){
+ #staff{padding:9px 14px}
+ #staff h2{font-size:18px}
+ #staff .bar button,#staffTabs button{padding:5px 8px}
+ #staff .choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ #staff .switch{font-size:11px;gap:4px;padding:5px}
+ #staff .switch input{flex-shrink:0}
+ #staff p{font-size:12px}
+}
+@media(max-width:530px){.console{padding:12px}.console button,.console input,.console select{font-size:12px;padding:8px}.console .fields{flex-wrap:wrap}.fields>*{min-width:110px}.console #pilotPhoto{width:56px;height:56px}.passport strong{font-size:17px}#faces{grid-template-columns:repeat(4,1fr)}.records div{font-size:10px}}
+@media(max-height:550px){.console .stack{gap:7px}.console button,.console input,.console select{padding:7px 10px}.console .switch input{padding:0}#pilotPhoto{height:55px;width:55px}.console .passport{padding:8px}.console .records div{padding:4px 2px}}
+#panel #gameGate{display:grid;grid-template-columns:1.13fr 1fr;gap:8px}
+#gameGate button{font-size:clamp(12px,1.56vw,15px);padding-inline:4px;letter-spacing:.4px}
+#showRooms{background:#183747;border-color:#447383;color:#b1f8fb}
+#panel #modeField{display:grid;grid-template-columns:1.4fr 1fr;gap:5px}
+#modeField #soloMap{border:none;border-left:1px solid #476070;border-radius:0;padding:8px;background:transparent;font-size:14px;color:#8ce4ec}
+#modeField #soloMap option{background:#132638;color:white}
+#panel .row button{padding-inline:7px}
+@media(max-height:460px){#panel h1{font-size:10vh;margin:0}#panel{gap:4px}#panel .tag{font-size:9px}#panel button,#panel input,#panel select,#modeField #soloMap{padding:5px;font-size:12px}#panel #profile{padding:3px}#panel #profile img{width:24px;height:24px}#panel #profile small{font-size:10px}}
+#finder,#readyMatch{border:1px solid #3c617b;background:linear-gradient(145deg,#102638,#091526 58%,#101e31);max-width:96vw;padding:0;box-shadow:0 12px 60px #010811ab;scrollbar-width:thin}
+#finder{width:min(920px,94vw);max-height:94dvh}
+#finder::backdrop,#readyMatch::backdrop{background:#020a15b8;backdrop-filter:blur(4px)}
+#finder button,#finder input,#finder select,#readyMatch button{padding:10px 13px;font-size:14px}
+#finder :is(select,input){width:100%;min-width:0}
+#finder input[type=checkbox]{accent-color:#66ede4;width:16px;height:16px;flex-shrink:0;margin:0;cursor:pointer}
+.findBar,#findTabs,.wireStatus,.findTitle,.findActions,.filterLine,#offerSlots{display:flex;align-items:center;gap:10px}
+.findBar,.wireStatus,.findTitle,.findActions{justify-content:space-between}
+.findBar{padding:0 20px;background:#0a1828;border-bottom:1px solid #2e4a5b}
+#findTabs button{background:none;border:none;color:#a6bbce;display:flex;align-items:center;gap:9px;font-size:17px;border-radius:0;border-bottom:3px solid transparent;padding:17px 12px}
+#findTabs button[aria-pressed=true]{color:#8ffff5;border-color:#62e9dd;background:linear-gradient(transparent,#18414c80)}
+#findTabs svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2}
+#finder #finderBack{padding:4px 11px;font-size:22px}
+#findContent{padding:14px 22px 18px}
+.wireStatus,#summarySearch,#roomCount{color:#97b8cc;font-size:13px;font-variant-numeric:tabular-nums}
+#findNetwork{overflow-wrap:anywhere}
+#findNetwork:before{content:'';display:inline-block;width:7px;height:7px;margin:0 7px 2px 0;background:#ffb368;border-radius:100%}
+#findNetwork.online:before{background:#62f5c5;box-shadow:0 0 8px #46edbc85}
+.findTitle{margin:12px 0 7px}
+.findTitle strong{font-size:16px}
+#finder .findTitle button,#finder .wireStatus button,#finder #clearFilters{background:none;border:none;color:#8deae8;padding:5px 0;font-size:13px}
+.ticks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.ticks label,.filterLine label{cursor:pointer;display:flex;align-items:center;gap:8px}
+.ticks label{padding:11px 12px;background:#16293b;border:1px solid #304658;border-radius:8px;font-weight:600;position:relative;overflow:hidden}
+.ticks label.selected{border-color:var(--ink,#72eee1);color:white;background:#193747}
+#searchMaps label{display:grid;padding:0;gap:0;--ink:#6ae6df;opacity:.73}
+#searchMaps label.selected{opacity:1}
+#searchMaps input{position:absolute;top:10px;right:10px;accent-color:var(--ink)!important}
+.mapDiagram{width:100%;height:clamp(70px,16vh,138px);display:block;background:radial-gradient(ellipse at 50% 40%,#203f50,#0a1626);color:var(--ink)}
+#searchMaps b{padding:9px 12px 0;font-size:17px}
+#searchMaps span{padding:0 12px 10px;font-weight:400;font-size:12px;color:#b5c8d6}
+.findActions{padding-top:14px;margin-top:16px;border-top:1px solid #2a4156}
+.findActions span{flex:1}
+#finder .prime{padding:12px 26px}
+#findMessage:not(:empty),#unlockNote,#createNote{color:#ffcb83}
+#findMessage:not(:empty){padding:0 20px 14px;text-align:center}
+#serverFilters{display:grid;grid-template-columns:1.25fr 1fr .8fr .85fr;gap:8px;margin:14px 0}
+.filterLine{gap:16px;flex-wrap:wrap}
+.filterLine label{font-size:13px}
+#finder #clearFilters{margin-left:auto}
+.findTable{margin-top:12px;min-height:110px;max-height:43vh;overflow:auto;scrollbar-width:thin;border:1px solid #253e53;border-radius:8px}
+.findTable table{border-spacing:0;border-collapse:separate;width:100%;text-align:left;font-size:13px}
+.findTable th,.findTable td{padding:10px 8px}
+.findTable th{font-weight:600;font-size:12px;color:#98b5ca;background:#182e42;position:sticky;top:0;z-index:1}
+.findTable td{border-top:1px solid #294054;color:#c5dbe8}
+.findTable tr:hover{background:#193046}
+.findTable td:first-child{width:25%;overflow-wrap:anywhere;color:#f6f7ee;font-weight:650}
+.findTable td:last-child{text-align:right}
+.findTable td:nth-child(5){white-space:nowrap;color:#88e6de}
+.findTable td span{display:block;color:#9daec0;font-size:11px;font-weight:400}
+#finder .findTable button{font-size:12px;padding:8px;background:#15404b;color:#a4f5f0}
+#noneListed{text-align:center;padding:18px}
+#creator select,#creator input{width:100%;display:block;margin-top:5px}
+#queuePane{text-align:center;padding:22px}
+#queuePane h2{margin-top:14px}
+#queuePane strong{display:block;font:700 33px monospace;color:#8efaf1;margin:7px}
+#waitingDetails{margin:6px auto 16px;max-width:500px}
+.scopeSweep{border:1px solid #4ee8de;width:106px;aspect-ratio:1;border-radius:100%;margin:auto;background:repeating-radial-gradient(circle,#40c3bd20 0 14px,#51e8de6b 15px 16px)}
+.scopeSweep div{height:100%;border-radius:100%;background:conic-gradient(transparent 65%,#66fff880,#50fbef);animation:sweep 2.4s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+#readyMatch{width:425px;text-align:center;border-color:#65f2df}
+.readyInfo{padding:20px}
+#readyMatch h2{font-size:30px;margin:5px 0}
+#readyClock{height:5px;background:#314558;margin:15px 0;border-radius:3px;overflow:hidden}
+#readyClock div{background:#79f8dd;height:100%;transform-origin:left}
+#offerSlots{justify-content:center;gap:5px;margin:16px 0 6px}
+#offerSlots i{height:9px;background:#405064;border-radius:2px;width:25px}
+#offerSlots i.ready{background:#66f1c7}
+#readyMatch #acceptMatch{background:#68eabe}
+@media(max-height:560px),(max-width:720px){
+ #finder{width:96vw}#findContent{padding:8px 13px 10px}.findBar{padding:0 10px}
+ #findTabs button{font-size:14px;padding:9px 6px}.findTitle{margin:5px 0}.findTitle strong{font-size:14px}
+ .ticks{gap:5px}.ticks label{padding:7px;font-size:12px}.mapDiagram{height:68px}#searchMaps b{padding:4px 9px;font-size:14px}#searchMaps span{display:none}
+ .wireStatus,#finder .findTitle button,#summarySearch,#roomCount,.filterLine label{font-size:11px}
+ #finder button,#finder input,#finder select,#finder .prime{font-size:12px;padding:7px}
+ .findActions{margin-top:9px;padding-top:8px;gap:6px}.filterLine{gap:9px}
+ #serverFilters{margin:9px 0;gap:5px}.findTable td,.findTable th{font-size:11px;padding:6px 4px}#finder .findTable button{font-size:11px;padding:6px}
+ .readyInfo,#queuePane{padding:11px}#readyMatch h2{font-size:24px}#offerSlots{margin-top:9px}.scopeSweep{width:65px}#queuePane strong{font-size:24px}
+}
+@media(max-width:620px){
+ #serverFilters,.ticks#searchModes{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #findTabs{gap:6px}#findTabs svg{display:none}.findTable th,.findTable td{font-size:11px}
+ .findTable tr{display:grid;grid-template-columns:1.5fr 1fr .8fr;align-items:center;border-bottom:1px solid #395269;padding:4px}
+ .findTable thead{display:none}.findTable td{border:none}.findTable td:first-child{width:auto}.findTable td:last-child{justify-self:end}
+ .findTable td:nth-child(4):before{content:'Игроки  '}.findActions{flex-wrap:wrap}
+ #searchMaps input{top:4px;right:4px}.mapDiagram{height:53px}
+}
+@media(max-height:425px){
+ #readyBlueprint{display:none}
+ #readyMatch .readyInfo{padding:10px 16px 13px}
+ #readyMatch h2{margin:2px 0;font-size:21px}
+ #readyClock{margin:9px 0}
+ .scopeSweep{width:53px}
+ #queuePane h2{margin-top:5px;font-size:19px}
+ #waitingDetails{margin:4px 0 7px;font-size:12px}
+ #queuePane strong{margin:3px}
+ #finder .findBar{padding:0 10px}
+ #finder #finderBack{padding:0 7px;font-size:18px}
+ #finder #findTabs button{padding:7px 10px 5px}
+ #findContent{padding:6px 12px 9px}
+ #findNetwork{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65vw}
+ .wireStatus:has(.online){position:absolute;right:47px;top:10px;max-width:max(23vw,calc(100% - 335px))}
+ .findTitle{margin:3px 0}
+ .findTitle strong{font-size:12px}
+ #finder .findTitle button,#finder .wireStatus button,#finder #clearFilters{font-size:11px;padding:2px 0}
+ #finder .findActions{margin-top:7px;padding-top:6px}
+ #finder .ticks label{font-size:11px}
+ #finder #searchModes label{padding:6px 7px}
+ #finder input[type=checkbox]{width:14px;height:14px}
+ .mapDiagram{height:clamp(35px,15vh,60px)}
+ #searchMaps b{padding:3px 6px;font-size:12px}
+ #serverFilters{margin:3px 0 6px}
+ #finder #serverFilters>*{padding:6px 3px;font-size:11px}
+ .findTable{margin-top:6px;min-height:80px;max-height:42vh}
+ .findTable td:first-child{width:22%}
+ .findTable td span{font-size:10px}
+ .findTable td,.findTable th{font-size:11px;padding:4px}
+ #finder .findTable button{font-size:11px;padding:6px 4px}
+}
+@media(min-width:510px) and (max-height:425px){
+ .ticks#searchModes{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #serverFilters{grid-template-columns:1.2fr 1.22fr .77fr .79fr}
+ .findTable thead{display:table-header-group}
+ .findTable tr{display:table-row}
+ .findTable td{border-top:1px solid #294054}
+ .findTable td:nth-child(4):before{content:none}
+}
+@media(max-height:315px) and (min-width:510px){
+ #finder .findTitle{margin:1px 0}
+ #finder .findActions{margin-top:5px;padding-top:3px}
+ #finder #searchModes label{padding:4px 6px}
+ #finder .ticks{gap:4px}
+ #finder .findTable{max-height:38vh}
+}
+@media(max-width:509px){#finder .wireStatus:has(.online){position:static;max-width:100%}}
+
+#account>.stack{grid-template-columns:minmax(0,1fr)}
+#account .row{flex-wrap:wrap}
+#account .row>button{flex-basis:100px}
+#identity{overflow-wrap:anywhere}
+#credentials .row input{flex:1 1 124px}
+#loginForm small{color:#86ece4}
+#confirm:not([hidden]){display:grid;gap:7px}
+#confirm .row input{flex:2}
+#credentials{padding-top:2px}
+#wardrobe{width:min(920px,95vw);background:#091726;padding:18px}
+#wardrobe .bar{margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+#wardrobe .fitting{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+#stage34{position:relative;min-height:min(53vh,458px);border:1px solid #295165;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#234b62,#0e2438 70%)}
+#stage34:before{content:'';position:absolute;inset:0;background-image:linear-gradient(#8adfee0a 1px,transparent 1px),linear-gradient(90deg,#8adfee0a 1px,transparent 1px);background-size:32px 32px}
+#stage34 small{position:absolute;left:14px;top:14px}#previewCanvas{position:absolute;inset:0;cursor:grab}
+#stage34 .row{position:absolute;bottom:10px;right:10px}#stage34 button{padding:7px 12px}
+#wardrobe .stack{align-content:start;min-width:0}#wardrobe select{width:100%}
+#wardrobe [aria-pressed=true]{border-color:#6bf4e5;background:#13404d;color:#93fff6}
+#variants{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#variants button{text-align:left;font-size:14px;padding:12px 9px}
+#variants i{display:block;width:100%;height:13px;border-radius:3px;margin-bottom:7px}
+#wardrobe p{min-height:20px}#pilotList .row,#staffTabs{flex-wrap:wrap}#pilotList .row>*{flex-basis:110px}
+#foundInfo,#orderList,#copyId{overflow-wrap:anywhere;white-space:pre-line}
+#orderList .serverCard{padding:10px;border:1px solid #24415a;border-radius:8px;display:grid;gap:6px}
+@media(max-height:570px),(max-width:760px){#wardrobe{padding:9px}#wardrobe .bar{margin-bottom:6px}
+#wardrobe .fitting{gap:8px;grid-template-columns:1.2fr 1fr}#wardrobe .stack,#variants{gap:4px}#wardrobe select,#wardrobe button,#variants button{font-size:12px;padding:6px}
+#wardrobe p{font-size:11px;min-height:14px}#variants i{height:6px;margin-bottom:4px}#stage34{min-height:53vh}#wardrobe h2{font-size:17px}}
+@media(max-aspect-ratio:4/5){#wardrobe .fitting{grid-template-columns:1fr}#stage34{min-height:38vh}}
+#menu.choosing #panel,#menu.choosing #badge{display:none}
+#launchMode{position:absolute;left:6%;top:50%;transform:translateY(-50%);width:min(440px,51vw);max-height:92vh;overflow:auto;scrollbar-width:none;display:grid;gap:12px}
+#launchMode h1{font-size:clamp(54px,11vh,116px);margin:0 0 1.5vh}
+#launchMode .tag{font-size:12px;letter-spacing:3px;display:flex;align-items:center;gap:10px}
+#launchMode .tag:before{content:'';height:2px;width:34px;background:#64f0dd}
+#launchMode button{display:flex;align-items:center;gap:18px;text-align:left;padding:17px 19px;background:linear-gradient(112deg,#183749fa,#0a1a2def);border:1px solid #9de3fe55;border-radius:12px;transition:border-color .15s,background .15s}
+#launchMode button:hover,#launchMode button:focus-visible{border-color:#90f9ff;background:#183949}
+#launchMode svg{color:#7aebeb;width:41px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#launchMode b{display:block;font-size:20px;margin-bottom:4px}#launchMode em{font-size:14px;color:#bcd3de;font-weight:400;font-style:normal}
+#launchMode button:after{content:'›';font-size:30px;font-weight:400;margin-left:auto}
+#launchMode button.chosen{background:#ff7440;color:#101926;border-color:#ff935a}
+#launchMode .chosen em,#launchMode .chosen svg{color:#28232a}
+#xrState{min-height:40px;font-size:14px;color:#c0d3de;display:flex;gap:10px;align-items:baseline;padding:4px}
+#xrState:before{content:'';width:8px;height:8px;flex-shrink:0;border-radius:50%;background:#ffa971}
+#xrState.online:before{background:#6cffcb;box-shadow:0 0 10px #6cffcb}
+#immersiveSettings{display:grid;gap:7px;padding:12px;border:1px solid #285065;border-radius:10px}
+#immersiveSettings label{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#immersiveSettings select{max-width:65%;padding:8px}
+@media(max-height:520px),(max-width:720px){#launchMode{gap:7px;width:min(385px,56vw)}#launchMode h1{font-size:15vh;margin:0}#launchMode button{padding:9px 11px;gap:12px}#launchMode svg{width:29px}#launchMode b{font-size:16px;margin:0}#launchMode em,#xrState{font-size:11px}#launchMode .tag{font-size:10px}}
+@media(max-aspect-ratio:4/5){#launchMode{width:88vw;top:auto;bottom:4%;transform:none}}
+</style></head><body>
+<canvas id="surface"></canvas>
+<section id="menu" class="choosing"><div id="launchMode">
+<div class="tag">СПУТНИК 04　 /　 АРЕНА 4.1</div><h1>НАДИР</h1>
+<button id="flatStart" class="chosen"><svg viewBox="0 0 40 40"><rect x="3" y="6" width="34" height="23" rx="3"/><path d="M20 30v5m-8 0h16M4 23h32"/></svg><span><b>Обычный режим</b><em>ПК, телефон или планшет</em></span></button>
+<button id="xrStart"><svg viewBox="0 0 40 40"><path d="M5 11Q20 4 35 11l3 13q0 7-7 7h-5l-6-6-6 6H9q-7 0-7-7Z"/><circle cx="11" cy="21" r="4"/><circle cx="29" cy="21" r="4"/></svg><span><b>VR-режим</b><em>Meta Quest · OpenXR · SteamVR</em></span></button>
+<p id="xrState" role="status">Проверяем доступность шлема…</p></div><div id="panel">
+<div class="tag">Спутник 04　 /　 Арена　 ·　 4.1</div><h1>НАДИР</h1>
+<button id="profile"><img alt="" src="ICON_DATA"><span id="player"></span><small>Профиль ›</small></button>
+<div id="gameGate"><button class="prime" id="showQuick">Поиск матча</button><button id="showRooms">Серверы</button></div>
+<div id="modeField"><select id="mode" aria-label="Режим тренировки и лобби"><option value="classic">Все против всех</option><option value="team">Командный бой</option><option value="race">Гонка вооружений</option><option value="control">Контроль зоны</option><option value="flag">Захват флага</option><option value="survival">Выживание</option></select><select id="soloMap" aria-label="Карта тренировки и сервера"></select></div>
+<div class="row"><button id="create">Создать лобби</button><button id="practice">С ботами</button></div>
+<div class="row"><input id="code" placeholder="Код лобби" maxlength="24" autocomplete="off"><button id="join">Войти</button></div>
+<div class="row"><button id="friends">Друзья</button><button id="options">Настройки</button></div><div class="row"><button id="homeRoster" hidden>Список игроков</button></div><p id="status"></p></div>
+<div id="badge"><button id="skin"></button><small id="modeInfo"></small><span id="modeHint"></span></div></section>
+<div id="play" hidden>
+<div id="reticle" aria-hidden="true" hidden>
+<svg viewBox="-50 -50 100 100" fill="none" stroke="currentColor" stroke-width="2.2">
+<path class="ring" d="M6 -20A21 21 0 0 1 20 -6 M20 6A21 21 0 0 1 6 20 M-6 20A21 21 0 0 1 -20 6 M-20 -6A21 21 0 0 1 -6 -20 M0 17V30 M-17 0H-30 M17 0H30"/>
+<path class="spread" d="M-23 -29A37 37 0 0 0 -23 29 M23 -29A37 37 0 0 1 23 29 M-45 0H-28 M45 0H28"/>
+<path class="chevron" d="M-12 17L0 7 12 17 M-16 0H-32 M16 0H32"/>
+<circle r="2.8" fill="#ff2f18" stroke="#ffe0bf" stroke-width=".95"/>
+<path class="confirm" d="M-12 -12L-22 -22 M12 12L22 22 M12 -12L22 -22 M-12 12L-22 22" stroke="white" stroke-width="3"/>
+</svg></div>
+<div id="scope" hidden><svg id="lens" viewBox="-250 -250 500 500"><g fill="none" stroke="#10161a"><path d="M-250 0H-4M4 0H250M0-250V-4M0 4V250" stroke-width="1.25"/><path d="M-250 0H-103M103 0H250M0 103V250" stroke-width="5"/><g id="graduation"></g><circle r="241" stroke-opacity=".65"/><circle r="235" stroke-opacity=".37" stroke-dasharray="1 9.25"/></g><circle id="dot" r="2" fill="#ff482c"/></svg></div>
+<div id="confirmHit" hidden aria-hidden="true"><svg viewBox="-20 -20 40 40"><path fill="none" stroke="currentColor" stroke-width="2.7" d="M-15 -15L-6 -6 M6 6L15 15 M-15 15L-6 6 M6 -6L15 -15"/></svg><span id="damageNumber"></span></div>
+<div id="hurt"></div><button id="codebar">Счёт</button><div id="score"><span id="scoreMain"></span><span id="scoreDetail"></span><span id="tierInfo" hidden></span><div id="tierTrack" hidden><i id="tierFill"></i></div></div><div id="feed"></div><div id="vitals"></div><div id="ammo"></div><div id="cross">+</div><div id="respawn"></div>
+<canvas id="radar" width="300" height="300"></canvas><button id="bagBtn"></button><button id="pickup" hidden></button><div id="lootName" hidden></div><div id="cool"></div>
+<div id="touches" hidden><div class="touch" id="pad"><div id="stick"></div></div><button class="touch" id="fire"></button><button class="touch" id="load"></button><button class="touch" id="swap"></button><button class="touch" id="dash"></button><button class="touch" id="jump"></button><button class="touch" id="aim"></button><button class="touch" id="crouch"></button><button class="touch" id="hook"></button></div>
+<div id="board" hidden></div><div id="end" hidden></div></div>
+<div id="tools" hidden><button id="chatBtn">Чат</button><button id="mic">Микр.</button><button id="audio">Звук ✓</button><button id="party">Лобби</button></div>
+<div id="drop" hidden><div id="dropText"></div><button id="skip">Пропустить</button></div>
+<dialog id="room"><div class="stack"><small>Надир　 /　 Десант</small><h2 id="roomTitle">Лобби</h2><select id="roomMode" aria-label="Режим боя" hidden></select><p id="roomInfo"></p><button id="roomCode"></button><p id="conn"></p><div id="roster"></div>
+<label id="allowBox"><input id="allow" type="checkbox"> Разрешить друзьям вход через список</label><button id="matchRoster">Список игроков</button><button id="roomStaff" hidden>Панель управления</button><button id="roomSettings">Управление и графика</button>
+<button class="prime" id="launch">Начать бой</button><div class="row"><button id="roomChat">Чат</button><button id="roomMic">Микрофон</button><button id="roomFriends">Друзья</button></div><div class="row"><button id="return">В бой</button><button id="leave">Выйти</button></div></div></dialog>
+<dialog id="chat"><div class="stack"><h2>Чат лобби</h2><div id="history"></div><div class="row"><input id="msg" maxlength="150" placeholder="Сообщение"><button id="post">Послать</button></div><button data-close>Закрыть</button></div></dialog>
+<dialog id="social"><div class="stack"><h2>Друзья</h2><p>Передай другу свой код. Один отправляет запрос, второй подтверждает его в этом окне.</p><button id="invite"></button><div class="row"><input id="peer" placeholder="Код друга"><button id="add">Добавить</button></div><p id="friendMsg"></p><div id="contacts"></div><button data-close>Назад</button></div></dialog>
+<dialog id="bag"><div class="stack"><div class="row"><h2>Рюкзак</h2><button id="bagStyle">Облики</button><button data-close>В бой</button></div><button id="bagRoster">Список игроков</button><small>Снаряжение</small><button id="bagHook">Гарпун · на крышу до 28 м</button><small>Оружие</small><div id="equipment"></div><small>Использовать предмет</small><div id="goods"></div><p id="bagInfo"></p></div></dialog>
+<dialog id="playerDirectory" class="console"><div class="stack">
+<div class="row"><h2>Список игроков</h2><button data-close>Закрыть</button></div>
+<div id="rosterContent" class="stack">
+<div class="row"><input type="search" id="nameFilter" maxlength="320" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Поиск по нику" aria-label="Поиск по нику"><select id="searchScope" aria-label="Где искать"><option value="match">В комнате</option><option value="online">В сети</option><option value="all">Все профили</option></select></div>
+<small id="rosterSummary" aria-live="polite"></small><div id="rosterRows"></div>
+<div id="reviewPenalty" hidden><strong id="penaltyWho"></strong><input id="penaltyWhy" maxlength="120" placeholder="Причина для игрока" aria-label="Причина для игрока">
+<div id="penaltyDuration" class="row" hidden><label for="penaltyMinutes">Срок бана</label><select id="penaltyMinutes"><option value="0">Навсегда</option><option value="60">1 час</option><option value="1440">1 день</option><option value="10080">7 дней</option><option value="43200">30 дней</option><option value="custom">Свой срок</option></select><input id="penaltyCustom" type="number" placeholder="Минуты" aria-label="Срок в минутах" min="1" max="5256000" hidden></div>
+<div class="row"><button id="penaltyCancel">Отмена</button><button id="penaltyAccept">Подтвердить</button></div></div>
+<p id="rosterStatus" role="status"></p></div></div></dialog>
+<dialog id="settings">
+<div id="immersiveSettings"><small>Виртуальная реальность</small>
+<label>Поворот<select id="xrTurn" aria-label="Поворот в VR"><option value="30">Шаг 30°</option><option value="45">Шаг 45°</option><option value="0">Плавно</option></select></label>
+<label>Рендер VR<select id="xrScale" aria-label="Рендер VR"><option value="0.72">Экономный · 72%</option><option value="0.88">Баланс · 88%</option><option value="1">Чёткий · 100%</option></select></label>
+<p>Масштаб применяется при следующем запуске VR.</p>
+<button id="switchXR">Войти в VR</button></div>
+<div class="tabs"><button id="graphicTab" aria-pressed="true" aria-controls="graphicPage">Графика</button><button id="soundTab" aria-pressed="false" aria-controls="soundPage">Звук</button><button id="controlTab" aria-pressed="false" aria-controls="controlPage">Управление</button><button class="prime" data-close>Готово</button></div>
+<section id="soundPage" hidden><div class="choices">
+<div class="groupName">Громкость</div>
+<label class="slider">Общая громкость <output id="volMainOut"></output><input type="range" min="0" max="100" step="1" id="volMain"></label>
+<label class="slider">Эффекты и выстрелы <output id="volFxOut"></output><input type="range" min="0" max="100" step="1" id="volFx"></label>
+<label class="slider">Шаги и окружение <output id="volWorldOut"></output><input type="range" min="0" max="100" step="1" id="volWorld"></label>
+<small>В наушниках легче определить направление шагов и пролетающих пуль.</small>
+</div></section>
+<section id="graphicPage">
+<div class="readout"><span id="presetInfo"></span><label class="switch" id="screenRow" hidden>Полный экран <kbd>F11</kbd><input id="fullscreen" type="checkbox" aria-label="Полный экран" aria-keyshortcuts="F11"></label><span id="fps"></span></div>
+<div class="choices">
+<label class="switch" id="eco"><span><b>Режим производительности (540p)</b>960 × 540 без тяжёлых эффектов. Выключи, чтобы вернуть свои параметры.</span><input id="performance540" type="checkbox"></label>
+<div class="groupName">Качество изображения</div>
+<label>Пресет<select id="preset"><option value="0">Низкие</option><option value="1">Средние</option><option value="2">Высокие</option><option value="3">Ультра — как в GTA 6</option></select></label>
+<label>Разрешение<select id="quality"><option value="0">Авто</option><option value="540">540p · экономия</option><option value="720">720p · HD</option><option value="900">900p</option><option value="1080">1080p · Full HD</option><option value="1200">1200p</option><option value="1440">1440p · 2K</option></select></label>
+<label class="slider">Масштаб рендера <output id="scaleOut"></output><input type="range" min="50" max="125" step="5" id="renderScale" value="100"></label>
+<label class="slider">Дальность деталей <output id="distanceOut"></output><input type="range" min="30" max="160" step="5" id="drawRange" value="90"></label>
+<label>Текстуры<select id="textureQuality"><option value="0">Базовые</option><option value="1">Средние</option><option value="2">Высокие</option><option value="3">Ультра</option></select></label>
+<label>Шейдеры<select id="shaders"><option value="0">Выкл</option><option value="1">Низкое</option><option value="2">Высокое</option></select></label>
+<div class="groupName">Освещение и атмосфера</div>
+<label>Качество теней<select id="shadows"><option value="0">Выкл</option><option value="1">Низкое</option><option value="2">Высокое</option><option value="3">Ультра</option></select></label>
+<label class="switch">Непрямой свет · GI<input type="checkbox" id="gi"></label>
+<label class="switch">Отражения · SSR<input type="checkbox" id="ssr"></label>
+<label class="switch">Адаптация глаз<input type="checkbox" id="autoExposure"></label>
+<label class="switch">Объёмные лучи · God Rays<input type="checkbox" id="shafts"></label>
+<label class="slider">Интенсивность лучей <output id="strengthOut"></output><input id="rayStrength" type="range" min="0" max="150" step="5" value="65"></label>
+<div class="groupName">Движение и фокус</div>
+<label class="switch">Размытие · Motion Blur<input type="checkbox" id="motionBlur"></label>
+<label class="slider">Интенсивность <output id="blurOut"></output><input type="range" min="0" max="100" step="1" id="motionStrength"></label>
+<label class="switch">Глубина резкости при прицеливании<input type="checkbox" id="dof"></label>
+<label class="switch">Объёмный дым и пыль<input type="checkbox" id="smokeFx"></label>
+<div class="groupName">Эффекты</div>
+<label class="switch">Свечение · Bloom<input id="bloom" type="checkbox"></label>
+<label class="switch">Эффекты выстрелов<input id="shotFx" type="checkbox"></label>
+<label class="switch">Цветокоррекция<input id="grade" type="checkbox"></label>
+</div>
+<p class="hint">Изменения сохраняются сразу. Масштаб влияет на 3D-сцену. Интерфейс остаётся чётким.</p>
+</section>
+<section id="controlPage" hidden>
+<label><input id="dashGesture" type="checkbox"> Рывок жестом от центра стика за край</label>
+<label><input id="autoTake" type="checkbox" checked> Автоподбор патронов и расходников</label>
+<label>Чувствительность <input type="range" min="3" max="25" id="sense" value="11"></label><label><input id="intro" type="checkbox" checked> Показывать высадку</label>
+<p class="help">WASD — движение · Пробел — прыжок · C — присесть · G — гарпун · Shift — рывок · ЛКМ — огонь · ПКМ — прицел · R — перезарядка · Q — смена · E — подбор · I — рюкзак · T — граната · X — щит · P — графика · L — лобби.</p><p class="mobileHelp">Для подъёма наведи на стену и нажми гарпун. Коснись прицела, чтобы посмотреть через него. У «Вектора» квадратная рамка. Повторное нажатие вернёт обычный вид. Кнопка с бегущим бойцом включает рывок.</p><button id="editLayout">Расположение кнопок</button></section></dialog>
+<dialog id="editor"><div id="editStage"></div><div id="editDock"><span id="editPrompt">Перетаскивай кнопки пальцем</span><div class="row"><button id="resetLayout">Сбросить</button><button id="cancelLayout">Отмена</button><button id="saveLayout" class="prime">Сохранить</button></div></div></dialog>
+<dialog id="wardrobe">
+<div class="bar"><h2>Инвентарь</h2><button data-close>Готово</button></div>
+<div class="fitting"><div id="stage34"><small id="previewName"></small><canvas id="previewCanvas" aria-label="Перетащи, чтобы повернуть модель"></canvas>
+<div class="row"><button id="far34" aria-label="Отдалить">−</button><button id="home34" aria-label="Сбросить вид">↺</button><button id="near34" aria-label="Приблизить">+</button></div></div>
+<div class="stack"><div class="row"><button id="agents34">Агенты</button><button id="weapons34">Оружие</button></div>
+<select id="model34" aria-label="Модель оружия"></select><div id="variants"></div><select id="styleQuality" aria-label="Степень износа" hidden></select><p id="wardrobeMessage" role="status"></p><button id="equip34" class="prime">Применить</button><button id="shop34" hidden>Скопировать ссылку на товар</button></div>
+</div></dialog>
+<dialog id="account" class="console"><div class="stack">
+<div class="bar"><h2>Профиль бойца</h2><button data-close>Закрыть</button></div>
+<div class="passport"><img id="pilotPhoto" alt="Аватар"><div><strong id="pilotName"></strong> <span id="rank" hidden></span><p id="identity"></p><button id="copyId" hidden></button></div></div>
+<div class="records" id="records"></div><p id="statScope"></p>
+<details id="editPilot"><summary>Позывной и аватар</summary>
+<div class="stack"><div id="faces"></div><div class="row"><input id="nick" aria-label="Позывной" maxlength="16" placeholder="Позывной"><button id="save">Сохранить</button></div></div></details>
+<details id="collection" hidden><summary>Склад аккаунта · <b id="balance"></b></summary><div class="row"><button id="accountStyle">Инвентарь</button><button id="topupLink" hidden>Ссылка на магазин</button></div><p id="stored"></p><div id="openCases"></div></details>
+<div class="row"><button id="early" class="amber" hidden>Тестовые фишки</button><button id="openStaff" hidden>Панель разработчика</button></div>
+<div class="stack" id="loginForm">
+<small>Вход в аккаунт</small>
+<details id="config"><summary id="connectionTitle">Подключить сервер</summary><div class="stack"><p>Укажи доверенный адрес сервера «Надира». У всех друзей он должен совпадать.</p>
+<div class="row"><input id="endpoint" type="url" autocomplete="off" placeholder="https://… или http://26.…:8787" aria-label="Сервер игры"><button id="setup">Подключить</button></div></div></details>
+<button id="visitor" hidden>Войти как гость</button><div class="stack" id="credentials">
+<div class="row fields"><input type="email" id="email" placeholder="Почта" aria-label="Почта" autocomplete="email"><input type="password" id="password" placeholder="Пароль" aria-label="Пароль" autocomplete="current-password"></div>
+<div class="row"><button id="login" class="prime">Войти</button><button id="register">Регистрация</button><button id="resetPassword">Сбросить пароль</button></div></div>
+</div>
+<button id="google">Вход через Google</button>
+<div id="confirm" hidden><p>Открой ссылку в браузере и войди через Google. Скопируй код в игру в течение двух минут. Никому его не сообщай.</p><div class="row"><input id="authLink" readonly aria-label="Ссылка на вход"><button id="copyAuth">Скопировать</button></div><div class="row"><input id="authCode" placeholder="Код возврата" autocomplete="off"><button id="finish">Продолжить</button></div></div>
+<p id="authMsg" role="status"></p><button id="logout" hidden>Выйти из аккаунта</button>
+</div></dialog>
+<dialog id="labPanel" class="console"><div class="stack">
+<div class="bar"><h2>Тестовые фишки</h2><button data-close>Назад</button></div>
+<p>Ранний доступ разработчика. В тестовых матчах статистика не меняется.</p>
+<div id="experiments" class="stack"></div><button id="labTools">Инструменты матча</button><p id="labNotice" role="status"></p></div></dialog>
+<dialog id="staff" class="console"><div class="stack">
+<div class="bar"><h2 id="staffTitle">Панель разработчика</h2><button data-close>Назад</button></div>
+<nav id="staffTabs"><button data-pane="management">Управление игроками</button><button data-pane="people">Профиль и предметы</button><button data-pane="servers">Серверы</button><button data-pane="testing">Инструменты</button><button id="ordersTab" data-pane="orders">Заявки</button></nav>
+<section id="management" hidden></section>
+<section id="people" class="stack">
+<div class="row"><input id="queryPilot" placeholder="Ник, игровой ID, UID или почта" aria-label="Ник, игровой ID, UID или почта"><button id="lookup">Найти</button><button id="myself">Я</button></div>
+<div id="targetPane" class="stack" hidden><strong id="foundName"></strong><p id="foundInfo"></p>
+<div id="moderate" class="stack"><div class="row fields"><input id="banReason" placeholder="Причина блокировки" maxlength="160" aria-label="Причина"><select id="duration" aria-label="Срок блокировки"><option value="60">1 час</option><option value="1440">Сутки</option><option value="10080">7 дней</option><option value="43200">30 дней</option><option value="custom">Свой срок</option><option value="0">Навсегда</option></select></div>
+<input id="customMinutes" type="number" min="1" max="5256000" placeholder="Минуты" hidden>
+<div class="row"><button id="blockPilot" class="danger">Заблокировать</button><button id="unblockPilot">Разбанить</button><button id="rolePilot">Назначить админом</button></div></div>
+<div id="issueGear" class="stack"><small>Выдача снаряжения</small>
+<div class="row fields"><select id="giftKind" aria-label="Категория"><option value="gun">Оружие</option><option value="case">Кейс</option><option value="item">Предмет</option></select><select id="giftGun" hidden aria-label="Модель оружия"></select><select id="gift" aria-label="Предмет выдачи"></select>
+<input id="qty" type="number" min="1" max="99" value="1" aria-label="Количество" hidden></div>
+<button class="prime" id="givePilot">Выдать</button></div>
+</div></section>
+<section class="stack" id="servers" hidden><div class="bar"><strong id="counts"></strong><button id="reloadList">Обновить</button></div><div id="serverList" class="stack"></div><small>Сейчас в сети</small><div class="stack" id="pilotList"></div></section>
+<section class="stack" id="orders" hidden><button id="refreshOrders">Обновить заявки</button><small>Сначала сверь поступление и сумму. Для подтверждения укажи уникальную внутреннюю метку перевода без платёжных данных.</small><div class="stack" id="orderList"></div></section>
+<section class="stack" id="testing" hidden><p id="testState"></p><div id="testFields" class="stack">
+<div class="choices"><label class="switch">Полёт · noclip<input id="fly" type="checkbox"></label><label class="switch">Бессмертие<input id="god" type="checkbox"></label><label class="switch">Бесконечные патроны<input id="infinite" type="checkbox"></label></div>
+<p>В полёте двигайся по направлению взгляда. Пробел поднимает, C опускает. На телефоне нажимай прыжок и приседание.</p>
+<small>Точка появления бота</small>
+<div class="row fields"><label>X <input type="number" id="pointX" step="0.1" min="-71" max="71"></label><label>Z <input type="number" id="pointZ" step="0.1" min="-71" max="71"></label><label><input id="roof" type="checkbox"> На крыше</label></div>
+<div class="row"><button id="forwardPoint">Передо мной</button><button class="prime" id="spawn">Добавить бота</button></div>
+</div></section>
+<div id="confirmAction" hidden><p id="askAction"></p><div class="row"><button id="agree" class="danger">Подтвердить</button><button id="cancelAction">Отмена</button></div></div>
+<p id="staffNotice" role="status"></p>
+</div></dialog>
+<dialog id="finder" aria-label="Сетевая игра">
+<header class="findBar">
+<nav id="findTabs"><button id="quickTab"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 6v8M6 10h8"/></svg>Поиск матча</button><button id="roomsTab"><svg viewBox="0 0 24 24"><path d="M3 4h18v6H3zM3 14h18v6H3zM6 7h3m-3 10h3"/></svg>Серверы</button></nav>
+<button id="finderBack" aria-label="Закрыть">×</button></header>
+<div id="findContent">
+<div class="wireStatus"><span id="findNetwork"></span><button id="findLogin">Подключить сервер</button></div>
+<section id="quickPane">
+<div class="findTitle"><strong>Режимы игры</strong><button id="allModes">Выбрать все</button></div>
+<div class="ticks" id="searchModes"></div>
+<div class="findTitle"><strong>Карты</strong><button id="allMaps">Выбрать все</button></div>
+<div class="ticks" id="searchMaps"></div>
+<div class="findActions"><span id="summarySearch"></span><button class="prime" id="startSearch">Начать поиск</button></div>
+</section>
+<section id="roomPane" hidden>
+<div id="serverFilters">
+<input type="search" id="roomQuery" placeholder="Название или код" aria-label="Название или код">
+<select id="filterMode" aria-label="Режим"><option value="">Все режимы</option></select>
+<select id="filterMap" aria-label="Карта"><option value="">Все карты</option></select>
+<select id="filterPing" aria-label="Пинг"><option value="0">Любой пинг</option><option value="50">До 50 мс</option><option value="100">До 100 мс</option><option value="150">До 150 мс</option></select>
+</div>
+<div class="filterLine"><label><input id="vacant" type="checkbox"> Есть места</label><label><input type="checkbox" id="unlocked"> Без пароля</label><label><input type="checkbox" id="lobbyOnly"> До старта</label><button id="clearFilters">Сбросить</button></div>
+<div class="findTable"><table><thead><tr><th>Название</th><th>Режим</th><th>Карта</th><th>Игроки</th><th>Пинг</th><th aria-label="Вход"></th></tr></thead><tbody id="publicRows"></tbody></table>
+<p id="noneListed"></p></div>
+<div class="findActions"><span id="roomCount"></span><button id="reloadRooms">Обновить</button><button id="openCreate" class="prime">Создать свой сервер</button></div>
+</section>
+</div>
+<section id="queuePane" hidden>
+<div class="scopeSweep"><div></div></div>
+<h2>Ищем игроков</h2><strong id="searchTime">00:00</strong>
+<p id="waitingDetails"></p>
+<button id="stopSearch">Отменить поиск</button>
+</section>
+<p id="findMessage" role="status"></p>
+</dialog>
+<dialog id="readyMatch" aria-label="Игра найдена">
+<div id="readyBlueprint"></div>
+<div class="readyInfo"><small id="offerNetwork"></small><h2>Игра найдена</h2>
+<p id="offerName"></p>
+<div id="offerSlots"></div><p id="offerStatus"></p>
+<div id="readyClock"><div></div></div>
+<div class="row"><button id="declineMatch">Отказаться</button><button id="acceptMatch" class="prime">Принять</button></div></div></dialog>
+<dialog id="creator" class="console"><div class="stack">
+<div class="bar"><h2>Создать свой сервер</h2><button data-close>Назад</button></div>
+<label>Название<input id="createTitle" maxlength="32" autocomplete="off"></label>
+<div class="choices"><label>Режим<select id="createMode"></select></label><label>Карта<select id="createMap"></select></label></div>
+<label>Доступ<select id="createAccess"><option value="public">Публичный</option><option value="protected">В списке с паролем</option><option value="private">Приватный с паролем</option></select></label>
+<input id="createPassword" type="password" maxlength="48" autocomplete="new-password" placeholder="Пароль лобби от 4 символов">
+<p id="accessInfo"></p><p id="createNote" role="status"></p><button id="createRoom" class="prime">Создать сервер</button>
+</div></dialog>
+<dialog id="unlockRoom" class="console"><div class="stack">
+<div class="bar"><h2>Вход по паролю</h2><button data-close>Назад</button></div>
+<p id="unlockTitle"></p><input type="password" id="roomPassword" placeholder="Пароль лобби" maxlength="48" autocomplete="off">
+<p id="unlockNote" role="status"></p><button class="prime" id="unlockJoin">Подключиться</button>
+</div></dialog>
+<div id="notice" hidden></div>
+<script>MQTT_LIB</script><script type="module" src="./game.js"></script></body></html>

@@ -1,0 +1,150 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only the verified owner's account can manage protected documents.
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.firebase.sign_in_provider in ['google.com', 'password', 'custom'];
+    }
+    function elevated() {
+      return request.auth.token.email.lower() == 'keeper@example.invalid';
+    }
+    function staffRole(roles) {
+      let me = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return me.role in roles && me.email.lower() == request.auth.token.email.lower()
+        && (!me.get('isBanned',false) || (me.get('banEnd',0) > 0 && me.banEnd <= request.time.toMillis()));
+    }
+    function developer() {
+      return verified() && (elevated() || staffRole(['developer']));
+    }
+    function moderator() {
+      return verified() && (elevated() || staffRole(['admin','developer']));
+    }
+    function mayAct(uid) {
+      let target = get(/databases/$(database)/documents/users/$(uid)).data;
+      return uid != request.auth.uid && target.email.lower() != 'keeper@example.invalid'
+        && ((target.role == 'player' && moderator()) || (target.role == 'admin' && developer()));
+    }
+    // A name-only presence index lets admins moderate without access to emails.
+    match /pilotIndex/{uid} {
+      function correctProfile(d) {
+        let p = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+        return d.name == p.get('webName',p.nickname) && d.get('role',p.role) == p.role;
+      }
+      allow read: if moderator();
+      allow create,update: if verified() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','seen','seat','ticket','phase','role'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 16
+        && correctProfile(request.resource.data)
+        && request.resource.data.get('phase','menu') in ['offline','menu','lobby','battle']
+        && request.resource.data.seen == request.time
+        && request.resource.data.seat is string && request.resource.data.seat.size() <= 32
+        && request.resource.data.ticket is string && request.resource.data.ticket.size() <= 64;
+    }
+    match /arenaActions/{uid} {
+      function matchesUser(d) {
+        let p = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+        return (d.until == p.get('banEnd',0) || (d.until == 0 && p.get('banEnd',0) <= request.time.toMillis()))
+          && (d.ticket == '' || (d.ticket == p.kickTicket && d.ticket == get(/databases/$(database)/documents/pilotIndex/$(uid)).data.ticket));
+      }
+      allow get: if verified();
+      allow create,update: if mayAct(uid)
+        && request.resource.data.keys().hasOnly(['until','ticket'])
+        && request.resource.data.ticket is string && request.resource.data.ticket.size() <= 64
+        && matchesUser(request.resource.data);
+    }
+    match /users/{uid} {
+      function roleChange(d,keys) {
+        return keys.hasOnly(['role','isAdmin']) && developer()
+          && d.role in ['player','admin'] && d.isAdmin == (d.role == 'admin')
+          && getAfter(/databases/$(database)/documents/arenaGear/$(uid)).data.role == d.role;
+      }
+      function banChange(d,keys) {
+        return keys.hasOnly(['isBanned','banEnd','reason'])
+          && d.banEnd is int && d.reason is string && d.reason.size() <= 120
+          && ((d.isBanned == true && d.reason.size() > 0
+            && (d.banEnd == 9007199254740991 || (developer() && d.banEnd > request.time.toMillis())))
+            || (developer() && d.isBanned == false && d.banEnd == 0 && d.reason == ''))
+          && getAfter(/databases/$(database)/documents/arenaActions/$(uid)).data.until == d.banEnd;
+      }
+      function kickChange(d,keys) {
+        return keys.hasOnly(['kickTicket','kickReason'])
+          && d.kickReason is string && d.kickReason.size() > 0 && d.kickReason.size() <= 120
+          && d.kickTicket == get(/databases/$(database)/documents/pilotIndex/$(uid)).data.ticket
+          && d.kickTicket != ''
+          && d.kickTicket == getAfter(/databases/$(database)/documents/arenaActions/$(uid)).data.ticket;
+      }
+      function staffChange(d) {
+        let keys = d.diff(resource.data).affectedKeys();
+        return roleChange(d,keys) || banChange(d,keys) || kickChange(d,keys);
+      }
+      allow read: if developer();
+      allow update: if mayAct(uid) && staffChange(request.resource.data);
+      function pack(i) {
+        let c = resource.data.inventory.cases;
+        let a = resource.data.inventory.items;
+        let next = request.resource.data.inventory;
+        return c[i] > 0
+          && next.cases == [c[0] - (i == 0 ? 1 : 0), c[1] - (i == 1 ? 1 : 0), c[2] - (i == 2 ? 1 : 0)]
+          && next.items == [a[0] + (i == 0 ? 2 : 0), a[1] + (i == 1 ? 0 : 1),
+                            a[2] + (i == 1 ? 2 : 0), a[3] + (i == 1 ? 2 : 0), a[4] + (i == 2 ? 2 : 0)];
+      }
+      // Only a fixed pack conversion or spending consumables can modify stock.
+      allow update: if verified() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['inventory'])
+        && request.resource.data.inventory.diff(resource.data.inventory).affectedKeys().hasOnly(['cases','items'])
+        && ((request.resource.data.inventory.cases == resource.data.inventory.cases
+             && request.resource.data.inventory.items == [0,0,0,0,0]) || pack(0) || pack(1) || pack(2));
+      allow get: if verified() && request.auth.uid == uid;
+      allow update: if verified() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['webName'])
+        && request.resource.data.webName is string && request.resource.data.webName.size() > 0
+        && request.resource.data.webName.size() <= 16;
+      // Registration cannot supply privileges, purchases, stats, balance or gear.
+      allow create: if verified() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid','email','nickname','avatar','role','isAdmin'])
+        && request.resource.data.get('isAdmin',false) == false
+        && request.resource.data.uid == uid && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'player'
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0
+        && request.resource.data.nickname.size() <= 16
+        && request.resource.data.avatar is int && request.resource.data.avatar >= 0 && request.resource.data.avatar < 8;
+      // This is a private preference, not an entitlement. The game checks every
+      // selection against the protected inventory before equipping it.
+      match /settings/gear {
+        allow get: if verified() && request.auth.uid == uid;
+        allow create, update: if verified() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['skin','agentQuality','finishes','finishQuality'])
+          && request.resource.data.skin is int && request.resource.data.agentQuality is int
+          && request.resource.data.finishes is list && request.resource.data.finishes.size() == 18
+          && request.resource.data.finishQuality is list && request.resource.data.finishQuality.size() == 18;
+      }
+      // Guest-hosted web matches cannot change server-managed player data.
+      match /settings/web {
+        function ownsSettings() {
+          return verified() && request.auth.uid == uid;
+        }
+        allow get: if ownsSettings() || developer();
+        allow create, update: if ownsSettings()
+          && request.resource.data.keys().hasOnly(['nickname','avatar'])
+          && request.resource.data.nickname is string
+          && request.resource.data.nickname.size() > 0
+          && request.resource.data.nickname.size() <= 16
+          && request.resource.data.avatar is int
+          && request.resource.data.avatar >= 0 && request.resource.data.avatar < 8;
+      }
+    }
+    // Only a list of usable equipment and badge. No personal data or balance.
+    match /arenaGear/{uid} {
+      allow get: if verified();
+      allow create,update: if developer() && mayAct(uid)
+        && request.resource.data.keys().hasOnly(['role','guns','variants'])
+        && request.resource.data.guns is list && request.resource.data.variants is list
+        && request.resource.data.role == getAfter(/databases/$(database)/documents/users/$(uid)).data.role;
+    }
+    match /{document=**} {
+      allow read, write: if verified() && elevated();
+    }
+  }
+}

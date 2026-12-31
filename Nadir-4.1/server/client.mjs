@@ -1,0 +1,2 @@
+export {initializeApp,getApps} from 'firebase/app'
+export {connectAuthEmulator,initializeAuth,browserLocalPersistence,indexedDBLocalPersistence,sendPasswordResetEmail,sendEmailVerification,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithCustomToken,signOut} from 'firebase/auth'

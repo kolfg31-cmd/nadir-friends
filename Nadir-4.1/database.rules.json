@@ -1,0 +1,29 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && auth.token.email_verified === true && $room.matches(/^[a-f0-9]{32}$/)",
+        ".write": "auth != null && !newData.exists() && data.child('owner/uid').val() === auth.uid",
+        "owner": {
+          ".write": "auth != null && auth.token.email_verified === true && $room.matches(/^[a-f0-9]{32}$/) && !data.exists() && newData.child('uid').val() === auth.uid",
+          ".validate": "newData.hasChildren(['uid','id','created'])",
+          "id": {".validate":"newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{16}$/)"},
+          "uid": {".validate":"newData.val() === auth.uid"},
+          "created": {".validate":"newData.val() === now"},
+          "$other": {".validate":false}
+        },
+        "peers": {
+          "$seat": {
+            ".write": "auth != null && auth.token.email_verified === true && $seat.matches(/^[A-HJ-NP-Z2-9]{16}$/) && root.child('rooms').child($room).child('owner').exists() && (!data.exists() || data.child('uid').val() === auth.uid) && (!newData.exists() || newData.child('uid').val() === auth.uid) && ($seat !== root.child('rooms').child($room).child('owner/id').val() || root.child('rooms').child($room).child('owner/uid').val() === auth.uid)",
+            ".validate": "newData.hasChild('uid')",
+            "uid": {".validate":"newData.val() === auth.uid"},
+            "packet": {".validate":"newData.isString() && newData.val().length <= 32768"},
+            "$other": {".validate":false}
+          }
+        }
+      }
+    }
+  }
+}
