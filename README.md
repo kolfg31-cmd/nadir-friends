@@ -1,20 +1,26 @@
-# Надир 4.1
+# Надир 4.2
 
-**[Играть онлайн](https://nadir-arena-36-f71a.web.app/)** · [Скачать всё одним ZIP](https://github.com/kolfg31-cmd/nadir-friends/archive/refs/heads/release/4.1.zip) · [Исходники и инструкция](https://github.com/kolfg31-cmd/nadir-friends/tree/release/4.1)
+**[Играть онлайн](https://nadir-arena-36-f71a.web.app/)** · [Скачать всё одним ZIP](https://github.com/kolfg31-cmd/nadir-friends/archive/refs/heads/release/4.2.zip) · [Исходники и инструкция](https://github.com/kolfg31-cmd/nadir-friends/tree/release/4.2)
 
 ## [Releases](https://github.com/kolfg31-cmd/nadir-friends/releases)
 
-**[Надир v4.1 · Управление игроками](https://github.com/kolfg31-cmd/nadir-friends/releases/tag/v4.1)**
+**[Надир v4.2 · Матчи с друзьями](https://github.com/kolfg31-cmd/nadir-friends/releases/tag/v4.2)**
 
 | Платформа | Скачать игру |
 | --- | --- |
-| Windows x64 | [Nadir-4.1.exe](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.1/Nadir-4.1.exe) |
-| Android 8 и новее | [Nadir-4.1.apk](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.1/Nadir-4.1.apk) |
-| iPhone | [Играть в Safari](https://nadir-arena-36-f71a.web.app/) · [IPA без подписи](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.1/Nadir-4.1-unsigned.ipa) |
+| Windows x64 | [Nadir-4.2.exe](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.2/Nadir-4.2.exe) |
+| Android 8 и новее | [Nadir-4.2.apk](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.2/Nadir-4.2.apk) |
+| iPhone | [Играть в Safari](https://nadir-arena-36-f71a.web.app/) · [IPA без подписи](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.2/Nadir-4.2-unsigned.ipa) |
 
 Для установки IPA нужны подпись и профиль Apple.
 
-[Трейлер 4.0](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.1/Nadir-4.0-trailer.mp4) · [Исходники 4.1](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.1/Nadir-4.1-source.zip) · [Контрольные суммы SHA-256](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.1/SHA256SUMS.txt)
+[Трейлер 4.0](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.2/Nadir-4.0-trailer.mp4) · [Исходники 4.2](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.2/Nadir-4.2-source.zip) · [Контрольные суммы SHA-256](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.2/SHA256SUMS.txt)
+
+Войдите на обоих устройствах в версию 4.2. Обменяйтесь кодами в разделе «Друзья» и примите заявку. Ведущий выбирает карту и режим, создаёт «Лобби Firebase» и добавляет от 0 до 16 ботов. Друг нажимает «Войти» в списке друзей.
+
+**Э** открывает подсказки, **P** — настройки, **I** — инвентарь, **Z** бросает дымовую гранату. Клавишей **G** можно спуститься на крышу ниже.
+
+![Шесть режимов Надира](https://raw.githubusercontent.com/kolfg31-cmd/nadir-friends/63a9296d847fae8c9e34031cd90b5caa4d237dde/screenshots/modes.png)
 
 ---
 
