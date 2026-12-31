@@ -1,0 +1,37 @@
+{
+  "hosting": {
+    "site": "nadir-arena-36-f71a",
+    "public": "dist/firebase-web",
+    "ignore": [".*", "**/.*", "**/node_modules/**"],
+    "headers": [
+      {"source":"**","headers":[
+        {"key":"X-Content-Type-Options","value":"nosniff"},
+        {"key":"Referrer-Policy","value":"no-referrer"},
+        {"key":"X-Frame-Options","value":"SAMEORIGIN"},
+        {"key":"Cache-Control","value":"public, max-age=0, must-revalidate"}
+      ]},
+      {"source":"/three.mjs","headers":[{"key":"Content-Type","value":"application/javascript; charset=utf-8"}]}
+    ],
+    "redirects": [{"source":"/play","destination":"/","type":302},{"source":"/play/","destination":"/","type":302}]
+  },
+  "database": {
+    "instance": "nadir-arena-36-f71a-default-rtdb",
+    "rules": "database.rules.json"
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "emulators": {
+    "auth": {
+      "host": "127.0.0.1",
+      "port": 19199
+    },
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 18180
+    },
+    "ui": {
+      "enabled": false
+    }
+  }
+}

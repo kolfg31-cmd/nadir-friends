@@ -1,0 +1,23 @@
+#launchMode #launchGoogle,#account #google{
+ display:flex;align-items:center;justify-content:center;gap:12px;
+ background:#fff;color:#1f242a;font:600 17px/1.3 "Segoe UI",sans-serif;
+ border:1px solid #fff;border-radius:28px;padding:13px 18px;letter-spacing:0
+}
+#launchMode #launchGoogle:after{display:none}
+#launchMode #launchGoogle svg,#account #google svg{width:24px;height:24px;stroke:none;flex:none}
+#launchMode #launchGoogle:hover,#account #google:hover{background:#e8f4ff}
+#launchMode #launchGoogle:focus-visible,#account #google:focus-visible{outline:3px solid #6be4db;outline-offset:2px}
+#launchMode #launchGoogle:disabled{opacity:.75}
+#launchMode #launchGoogle.signed{background:#183747;color:#bffdf5;border-color:#5acfc3}
+#launchMode #launchGoogle.signed svg{display:none}
+#googleWait{display:flex;align-items:center;gap:12px;color:#a6eee4;line-height:1.35;font-size:15px}
+#googleWait span{flex:1}
+#googleWait button{padding:10px 12px}
+#account #loginForm{gap:10px}
+#account #loginForm small{font-size:13px;letter-spacing:.6px}
+#panel #gameGate{grid-template-columns:1.32fr 1fr}
+#panel #gameGate #showQuick{letter-spacing:0}
+@media(max-height:560px){
+ #launchMode #launchGoogle,#account #google{padding:8px 14px;font-size:15px}
+ #launchMode h1{font-size:clamp(36px,11vh,63px)}
+}
