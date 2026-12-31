@@ -1,3 +1,11 @@
+# Надир 4.1
+
+**[Играть онлайн](https://nadir-arena-36-f71a.web.app/)** · [Скачать всё одним ZIP](https://github.com/kolfg31-cmd/nadir-friends/archive/refs/heads/release/4.1.zip) · [Исходники и инструкция](https://github.com/kolfg31-cmd/nadir-friends/tree/release/4.1)
+
+В [папке downloads](https://github.com/kolfg31-cmd/nadir-friends/tree/release/4.1/downloads) лежат EXE для Windows, APK для Android, неподписанный IPA для iPhone, архив исходников и 30-секундный трейлер. На iPhone можно сразу играть в Safari.
+
+---
+
 # Надир · Гостевой сервер для друзей
 
 Сервис объединяет три арены, меню игры и подбор матчей в одном процессе. Друзьям достаточно открыть один и тот же адрес с окончанием `/play/`. Гостевые профили, коды и матчи живут в памяти. После перезапуска создай комнату заново. В этой сборке нет ключей Firebase, платёжных реквизитов и внешнего доступа к панели управления.
