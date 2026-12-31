@@ -1,0 +1,63 @@
+name: Publish Nadir 4.1
+on:
+  push:
+    branches: ['release/4.1']
+    paths: ['.github/workflows/nadir-release-4.1.yml']
+
+permissions:
+  contents: write
+concurrency: nadir-release-v4.1
+
+jobs:
+  publish:
+    if: github.repository == 'kolfg31-cmd/nadir-friends'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      VERSION_COMMIT: 386ad54a4b7dcc6b789c799b7458e37bdede5853
+    steps:
+      - name: Fetch and verify the five versioned artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat >SHA256SUMS.txt <<'SUMS'
+          bb22122cb4c419ed891b1700359bd882915a15a58c0ba44da26d6fa76cbb46f9  Nadir-4.0-trailer.mp4
+          bcbbe84662337dd0ac5d307d5a54d431da2b0b4e36acdaad80d84aa91bbbf1c8  Nadir-4.1-source.zip
+          a83d60611b30ca5ad245655fc54aa7163786dca543c5e0bc0fd2e89420dfdd71  Nadir-4.1-unsigned.ipa
+          bb9603559e075beb3f52d8881abe11424e045817b98f790bc786141a34069d99  Nadir-4.1.apk
+          b5fffdb37f383d457416916aa7a68e085fac543de87cc38c0af01848629a8632  Nadir-4.1.exe
+          SUMS
+          for file in Nadir-4.0-trailer.mp4 Nadir-4.1-source.zip Nadir-4.1-unsigned.ipa Nadir-4.1.apk Nadir-4.1.exe; do
+            curl --fail --location --retry 3 --silent --show-error \
+              "https://raw.githubusercontent.com/kolfg31-cmd/nadir-friends/$VERSION_COMMIT/downloads/$file" --output "$file"
+          done
+          sha256sum --strict -c SHA256SUMS.txt
+          cat >notes.md <<'END_NOTES'
+          ## Надир 4.1 · Управление игроками
+          
+          [Играть в браузере](https://nadir-arena-36-f71a.web.app/) · [Инструкция](https://github.com/kolfg31-cmd/nadir-friends/blob/386ad54a4b7dcc6b789c799b7458e37bdede5853/Nadir-4.1/GRAPHICS-4.1.md)
+          
+          - В панели разработчика появился поиск по нику, почте и ID, включая офлайн-игроков.
+          - В лобби и матче доступны быстрые действия. Назначение администратора и снятие прав обновляют бейдж без перезапуска.
+          - Добавлены временные и бессрочные блокировки с указанием причины и защита аккаунтов разработчиков.
+          
+          ### Что скачать
+          
+          | Платформа | Файл |
+          | --- | --- |
+          | Windows x64 | `Nadir-4.1.exe` |
+          | Android 8 и новее | `Nadir-4.1.apk` |
+          | iPhone | Откройте игру в Safari. Для `Nadir-4.1-unsigned.ipa` нужны подпись и профиль Apple. |
+          
+          В архиве `Nadir-4.1-source.zip` находятся исходники этой версии. В комплект также входят 30-секундный трейлер 4.0 и контрольные суммы SHA-256.
+          END_NOTES
+      - name: Publish stable release with verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create v4.1 --repo kolfg31-cmd/nadir-friends \
+            --target "$VERSION_COMMIT" --title "Надир 4.1 · Управление игроками" \
+            --notes-file notes.md --latest \
+            Nadir-4.0-trailer.mp4 Nadir-4.1-source.zip Nadir-4.1-unsigned.ipa Nadir-4.1.apk Nadir-4.1.exe SHA256SUMS.txt
