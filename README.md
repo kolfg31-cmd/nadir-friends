@@ -1,26 +1,44 @@
-# Надир 4.2
+# Надир 4.3
 
-**[Играть онлайн](https://nadir-arena-36-f71a.web.app/)** · [Скачать всё одним ZIP](https://github.com/kolfg31-cmd/nadir-friends/archive/refs/heads/release/4.2.zip) · [Исходники и инструкция](https://github.com/kolfg31-cmd/nadir-friends/tree/release/4.2)
+**[Играть онлайн](https://nadir-arena-36-f71a.web.app/)** · [Скачать всё одним ZIP](https://github.com/kolfg31-cmd/nadir-friends/archive/refs/tags/v4.3.zip) · [Исходники и инструкция](https://github.com/kolfg31-cmd/nadir-friends/tree/v4.3)
 
 ## [Releases](https://github.com/kolfg31-cmd/nadir-friends/releases)
 
-**[Надир v4.2 · Матчи с друзьями](https://github.com/kolfg31-cmd/nadir-friends/releases/tag/v4.2)**
+**[Надир v4.3 · Реактивный ранец и опасные зоны](https://github.com/kolfg31-cmd/nadir-friends/releases/tag/v4.3)**
 
 | Платформа | Скачать игру |
 | --- | --- |
-| Windows x64 | [Nadir-4.2.exe](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.2/Nadir-4.2.exe) |
-| Android 8 и новее | [Nadir-4.2.apk](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.2/Nadir-4.2.apk) |
-| iPhone | [Играть в Safari](https://nadir-arena-36-f71a.web.app/) · [IPA без подписи](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.2/Nadir-4.2-unsigned.ipa) |
+| Windows x64 | [Nadir-4.3.exe](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.3/Nadir-4.3.exe) |
+| Android 8 и новее | [Nadir-4.3.apk](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.3/Nadir-4.3.apk) |
+| iPhone | [Играть в Safari](https://nadir-arena-36-f71a.web.app/) · [IPA без подписи](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.3/Nadir-4.3-unsigned.ipa) |
 
 Для установки IPA нужны подпись и профиль Apple.
 
-[Трейлер 4.0](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.2/Nadir-4.0-trailer.mp4) · [Исходники 4.2](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.2/Nadir-4.2-source.zip) · [Контрольные суммы SHA-256](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.2/SHA256SUMS.txt)
+[Трейлер 4.0](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.3/Nadir-4.0-trailer.mp4) · [Исходники 4.3](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.3/Nadir-4.3-source.zip) · [Контрольные суммы SHA-256](https://github.com/kolfg31-cmd/nadir-friends/releases/download/v4.3/SHA256SUMS.txt)
 
-Войдите на обоих устройствах в версию 4.2. Обменяйтесь кодами в разделе «Друзья» и примите заявку. Ведущий выбирает карту и режим, создаёт «Лобби Firebase» и добавляет от 0 до 16 ботов. Друг нажимает «Войти» в списке друзей.
+![Базука «Атлас», молния и опасные зоны](https://raw.githubusercontent.com/kolfg31-cmd/nadir-friends/e79dd24fd59e185777aa1f27abaa85c71215727d/screenshots/arsenal.png)
 
-**Э** открывает подсказки, **P** — настройки, **I** — инвентарь, **Z** бросает дымовую гранату. Клавишей **G** можно спуститься на крышу ниже.
+## Что нового
 
-![Шесть режимов Надира](https://raw.githubusercontent.com/kolfg31-cmd/nadir-friends/63a9296d847fae8c9e34031cd90b5caa4d237dde/screenshots/modes.png)
+Взлетайте на реактивном ранце, цепляйтесь гарпуном за крыши и уклоняйтесь от ракет «Атласа». На карте появляются зоны лавы и кислоты. Удар молнии отнимает до 45 здоровья, но всегда оставляет хотя бы 1 HP. Шаги стали тише, особенно в приседе.
+
+| Действие | Клавиша |
+| --- | --- |
+| Реактивный ранец | **J** или повторный прыжок в воздухе |
+| Гарпун | **G** |
+| Осколочная, дымовая, зажигательная, светошумовая | **T**, **Z**, **U**, **Y** |
+| Инвентарь, подсказки, настройки | **I**, **Э**, **P** |
+
+На телефоне гранаты и ранец доступны в рюкзаке. [Все изменения и управление](https://github.com/kolfg31-cmd/nadir-friends/blob/v4.3/Nadir-4.3/GRAPHICS-4.3.md)
+
+## Как играть вместе
+
+1. Обновите игру до 4.3 на всех устройствах. Если игра уже открыта в браузере, обновите страницу после матча.
+2. Войдите через Google или подтверждённую почту. В «Друзьях» обменяйтесь кодами и примите заявку.
+3. Ведущий выбирает режим, карту и создаёт «Лобби Firebase». Разрешите вход друзьям. По желанию добавьте до 16 ботов.
+4. Друг нажимает «Войти» в списке друзей. Ведущий нажимает «Начать бой».
+
+Для игры без регистрации выберите «Лобби с гостями» и отправьте код комнаты другу.
 
 ---
 
