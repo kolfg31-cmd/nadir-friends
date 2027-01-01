@@ -1,0 +1,69 @@
+name: Publish Nadir 4.3
+on:
+  push:
+    branches: ['release/4.3']
+    paths: ['.github/workflows/nadir-release-4.3.yml']
+
+permissions:
+  contents: write
+concurrency: nadir-release-v4.3
+
+jobs:
+  publish:
+    if: github.repository == 'kolfg31-cmd/nadir-friends'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      VERSION_COMMIT: e79dd24fd59e185777aa1f27abaa85c71215727d
+    steps:
+      - name: Fetch and verify the five versioned artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat >SHA256SUMS.txt <<'SUMS'
+          bb22122cb4c419ed891b1700359bd882915a15a58c0ba44da26d6fa76cbb46f9  Nadir-4.0-trailer.mp4
+          96cacdb2ba2ad675f31ceaee089310eb28b28eff37e938bbe51d2021b3838586  Nadir-4.3-source.zip
+          160716900b953e1341c1a66f6e72aee7e0850417d8829cd205eeaae6d6bddd8d  Nadir-4.3-unsigned.ipa
+          d8a8f6b838a3aa050cb4acb4dacebc79cf12b275f4fff301246d72a727aaae92  Nadir-4.3.apk
+          c971c9a3290c87ed26d73376f0cf5e0abb2d17c6c9ca3fea56415eb91f09ab48  Nadir-4.3.exe
+          SUMS
+          for file in Nadir-4.0-trailer.mp4 Nadir-4.3-source.zip Nadir-4.3-unsigned.ipa Nadir-4.3.apk Nadir-4.3.exe; do
+            curl --fail --location --retry 3 --silent --show-error \
+              "https://raw.githubusercontent.com/kolfg31-cmd/nadir-friends/$VERSION_COMMIT/downloads/$file" --output "$file"
+          done
+          sha256sum --strict -c SHA256SUMS.txt
+          cat >notes.md <<'END_NOTES'
+          ## Надир 4.3 · Реактивный ранец и опасные зоны
+
+          [Играть в браузере](https://nadir-arena-36-f71a.web.app/) · [Управление и правила](https://github.com/kolfg31-cmd/nadir-friends/blob/e79dd24fd59e185777aa1f27abaa85c71215727d/Nadir-4.3/GRAPHICS-4.3.md)
+
+          ![Кадр из игры с базукой «Атлас», молнией и зонами лавы и кислоты](https://raw.githubusercontent.com/kolfg31-cmd/nadir-friends/e79dd24fd59e185777aa1f27abaa85c71215727d/screenshots/arsenal.png)
+
+          - Базука «Атлас» запускает ракеты. От выстрела можно увернуться или спрятаться за укрытием.
+          - Нажмите **J** для взлёта на реактивном ранце. На телефоне нажмите прыжок второй раз в воздухе. **G** запускает гарпун с новой анимацией.
+          - **T** — осколочная граната, **Z** — дымовая, **U** — зажигательная, **Y** — светошумовая.
+          - Молния снимает до 45 HP и оставляет минимум 1 HP. Лава и кислота отнимают 1 HP в секунду. После выхода из зоны горение или замедление длится ещё 5 секунд.
+          - Шаги стали тише. Панель разработчика **F8** и полное снаряжение теперь доступны подтверждённому разработчику и в гостевых лобби.
+
+          Перед совместной игрой обновите до 4.3 и ведущего, и участников. Если игра открыта в браузере, обновите страницу после матча.
+
+          ### Что скачать
+          
+          | Платформа | Файл |
+          | --- | --- |
+          | Windows x64 | `Nadir-4.3.exe` |
+          | Android 8 и новее | `Nadir-4.3.apk` |
+          | iPhone | Откройте игру в Safari. Для `Nadir-4.3-unsigned.ipa` нужны подпись и профиль Apple. |
+          
+          В архиве `Nadir-4.3-source.zip` находятся исходники этой версии. В комплект также входят 30-секундный трейлер 4.0 и контрольные суммы SHA-256.
+          END_NOTES
+      - name: Publish stable release with verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create v4.3 --repo kolfg31-cmd/nadir-friends \
+            --target "$VERSION_COMMIT" --title "Надир 4.3 · Реактивный ранец и опасные зоны" \
+            --notes-file notes.md --latest \
+            Nadir-4.0-trailer.mp4 Nadir-4.3-source.zip Nadir-4.3-unsigned.ipa Nadir-4.3.apk Nadir-4.3.exe SHA256SUMS.txt
