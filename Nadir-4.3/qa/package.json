@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "iwer": "2.10.0",
+    "puppeteer-core": "26.3.0"
+  }
+}

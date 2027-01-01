@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Надир · Вход в игру</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;display:grid;place-items:center;min-height:100vh;background:radial-gradient(ellipse at 75% 4%,#193b51 0,transparent 58%),linear-gradient(145deg,#091724,#060d18);color:#eaf3fa;font:16px/1.5 "Segoe UI",sans-serif}
+main{width:min(92vw,480px);padding:clamp(22px,6vw,42px);border:1px solid #335368;border-radius:22px;background:#0b1927;box-shadow:0 25px 80px #02050875}
+header{display:flex;align-items:center;gap:12px;color:#8ceadb;letter-spacing:4px;font-size:13px;font-weight:700}
+header svg{width:43px}h1{font-size:clamp(23px,6vw,30px);letter-spacing:-.7px;line-height:1.16;margin:32px 0 15px}
+p{margin:0 0 26px;color:#b8cbd8;min-height:3em}
+button{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;border:0;border-radius:28px;cursor:pointer;background:white;font:600 16px "Segoe UI",sans-serif;height:49px;color:#202124}
+button:hover{background:#e8f2f7}button[hidden]{display:none}button:disabled{opacity:.6;cursor:progress}
+button svg{width:22px}#cancel{margin-top:11px;background:transparent;color:#a8c4d6;font-size:14px;height:40px}
+#cancel:hover{background:#13293c}small{display:block;color:#89a7b9;border-top:1px solid #254052;padding-top:17px;margin-top:24px;font-size:13px}
+</style></head>
+<body><main>
+<header><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="24" cy="24" r="15"/><ellipse cx="24" cy="24" rx="25" ry="6" transform="rotate(-35 24 24)"/><circle fill="#ff864b" stroke="none" cx="33" cy="6" r="4"/></svg>НАДИР</header>
+<h1 id="title">Вход в игру на ПК</h1>
+<p id="status" role="status">Подключаемся к приложению…</p>
+<button id="go" disabled>__GOOGLE_ICON__Войти через Google</button>
+<button id="cancel">Отмена</button>
+<small>Продолжай, только если ты сам открыл вход в «Надире» на этом компьютере.</small>
+</main><script src="/signin.js" defer></script></body></html>

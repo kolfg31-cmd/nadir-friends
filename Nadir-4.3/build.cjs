@@ -1,0 +1,10 @@
+const fs=require('fs'),cp=require('child_process')
+const read=file=>fs.readFileSync(file,'utf8')
+function write(file,data){fs.writeFileSync(file,data)}
+require('./server/bundle.cjs')
+const settings=require('./server/settings.cjs')
+const hub=settings.publicAddress(settings.read())
+const game=read('server/client.js')+'\n'+"import * as T from './three.mjs'\n"+['engine','traversal','loot','missions','net','main','optics','materials','surfaces','operators','kinematics','art','effects','cinema','graphics','battlefx','impacts','spatial','landing','social','inventory','layout','cloud','profile','staff','finder','wardrobe','vr-menu','vr','input'].map(n=>read(n+'.js')).join('\n\n').replace("'NADIR_DEFAULT_ORIGIN'",()=>JSON.stringify(hub))
+write('assets/game.js',game)
+write('assets/index.html',read('index.html').replace('MQTT_LIB',()=>read('mqtt.min.js')).replace('ICON_DATA','data:image/png;base64,'+fs.readFileSync('res/drawable/nadir.png').toString('base64')))
+write('windows.js',game.replace('./three.mjs','./three.js')+'\n'+read('desktop.js')+'\n')

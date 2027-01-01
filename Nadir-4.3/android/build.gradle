@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+android {
+    namespace 'game.nadir.drop'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    defaultConfig {
+        applicationId 'game.nadir.drop'
+        minSdk 26
+        targetSdk 35
+        versionCode 20
+        versionName '4.3'
+    }
+    sourceSets.main.assets.srcDirs = ['../dist/firebase-web']
+    buildTypes.release { minifyEnabled false }
+    dependenciesInfo { includeInApk = false }
+}
+dependencies {
+    implementation 'androidx.credentials:credentials:1.3.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
+}
+tasks.register('gameAssets', Exec) {
+    workingDir '..'
+    commandLine 'node', 'tools/build-firebase.cjs'
+}
+preBuild.dependsOn gameAssets

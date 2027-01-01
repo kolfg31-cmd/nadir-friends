@@ -1,0 +1,35 @@
+{
+  "firebase": {},
+  "network": {
+    "listen": "127.0.0.1",
+    "master": 8787,
+    "dashboard": 8788,
+    "publicUrl": "",
+    "extraClients": [],
+    "firewall": false
+  },
+  "servers": [
+    {
+      "name": "Nadir I",
+      "port": 7777,
+      "mode": "classic",
+      "map": "frontier"
+    },
+    {
+      "name": "Nadir II",
+      "port": 7778,
+      "mode": "team",
+      "map": "reactor"
+    },
+    {
+      "name": "Nadir III",
+      "port": 7779,
+      "mode": "race",
+      "map": "docks"
+    }
+  ],
+  "shop": {
+    "card": "",
+    "packages": []
+  }
+}
